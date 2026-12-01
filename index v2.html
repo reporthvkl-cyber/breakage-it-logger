@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>แจ้งของเสีย/ของชำรุด - IT</title>
+
+<!-- SheetJS: อ่าน/เขียนไฟล์ Excel ในเบราว์เซอร์ -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+
+<!-- QRCode generator -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+<style>
+  :root{
+    --bg:#f4f6f8; --card:#ffffff; --text:#1f2937; --muted:#6b7280;
+    --accent:#2563eb; --accent-d:#1d4ed8; --danger:#dc2626; --border:#e5e7eb;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0; font-family:'Segoe UI', 'Noto Sans Thai', sans-serif;
+    background:var(--bg); color:var(--text); padding-bottom:40px;
+  }
+  header{
+    background:var(--accent); color:#fff; padding:18px 16px;
+    position:sticky; top:0; z-index:5;
+  }
+  header h1{margin:0; font-size:1.15rem;}
+  header p{margin:4px 0 0; font-size:0.8rem; opacity:.9;}
+  .wrap{max-width:720px; margin:0 auto; padding:16px;}
+  .card{
+    background:var(--card); border:1px solid var(--border); border-radius:12px;
+    padding:16px; margin-bottom:16px; box-shadow:0 1px 2px rgba(0,0,0,.04);
+  }
+  .card h2{margin:0 0 12px; font-size:1rem;}
+  label{display:block; font-size:.8rem; color:var(--muted); margin:10px 0 4px;}
+  input, select{
+    width:100%; padding:10px; border:1px solid var(--border); border-radius:8px;
+    font-size:1rem; background:#fff;
+  }
+  .row2{display:grid; grid-template-columns:1fr 1fr; gap:10px;}
+  button{
+    cursor:pointer; border:none; border-radius:8px; font-size:.95rem; padding:11px 14px;
+  }
+  button:disabled{opacity:.6; cursor:not-allowed;}
+  .btn-main{background:var(--accent); color:#fff; width:100%; margin-top:14px; font-weight:600;}
+  .btn-main:active{background:var(--accent-d);}
+  .btn-ghost{background:#eef2ff; color:var(--accent-d); width:100%; margin-top:8px;}
+  .btn-danger{background:#fee2e2; color:var(--danger); padding:6px 10px; font-size:.8rem;}
+  table{width:100%; border-collapse:collapse; font-size:.85rem;}
+  th,td{padding:7px 6px; border-bottom:1px solid var(--border); text-align:left;}
+  th{color:var(--muted); font-weight:600; font-size:.75rem;}
+  .muted{color:var(--muted); font-size:.8rem;}
+  .pill{display:inline-block; background:#eef2ff; color:var(--accent-d); border-radius:999px; padding:2px 8px; font-size:.7rem;}
+  #qrBox{display:none; text-align:center; margin-top:10px;}
+  #qrBox img, #qrcode{display:inline-block;}
+  .top-actions{display:flex; gap:8px;}
+  .top-actions select{flex:1;}
+  .empty{text-align:center; color:var(--muted); padding:20px 0; font-size:.85rem;}
+  code{background:#f1f5f9; padding:1px 5px; border-radius:4px; font-size:.78rem;}
+  a.photo-link{color:var(--accent-d); font-size:.78rem;}
+  .thumb{width:40px; height:40px; object-fit:cover; border-radius:6px; cursor:pointer; border:1px solid var(--border);}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>แจ้งของเสีย/ของชำรุด — IT Department</h1>
+  <p>บันทึกทันทีที่เจอ แล้วค่อย Export เป็น Excel ตอนสิ้นเดือน</p>
+</header>
+
+<div class="wrap">
+
+  <!-- ฟอร์มเพิ่มรายการ -->
+  <div class="card">
+    <h2>➕ เพิ่มรายการของเสีย</h2>
+
+    <label>รายการ / ชื่ออุปกรณ์</label>
+    <input id="fDesc" list="descList" placeholder="เช่น โทรศัพท์ห้องน้ำ, รีโมท Smart TV">
+    <datalist id="descList"></datalist>
+
+    <div class="row2">
+      <div>
+        <label>ห้อง / สถานที่ (ถ้ามี)</label>
+        <input id="fRoom" placeholder="เช่น 1201">
+      </div>
+      <div>
+        <label>จำนวน</label>
+        <input id="fQty" type="number" min="1" value="1">
+      </div>
+    </div>
+
+    <div class="row2">
+      <div>
+        <label>รูปภาพ (ถ้ามี)</label>
+        <input id="fPhoto" type="file" accept="image/*" capture="environment">
+      </div>
+      <div>
+        <label>Code (ถ้ามี)</label>
+        <input id="fCode" placeholder="ไม่บังคับ">
+      </div>
+    </div>
+
+    <button class="btn-main" id="addBtn" onclick="addEntry()">บันทึกรายการนี้</button>
+  </div>
+
+  <!-- รายการของเดือน/ปีที่เลือก -->
+  <div class="card">
+    <div class="top-actions" style="margin-bottom:10px;">
+      <select id="yearSelect" onchange="loadEntries()"></select>
+      <select id="monthOnlySelect" onchange="loadEntries()"></select>
+    </div>
+    <h2 style="display:flex; justify-content:space-between; align-items:center;">
+      <span>📋 รายการ</span>
+      <span class="pill" id="countPill">0 รายการ</span>
+    </h2>
+    <div id="listBox"><p class="empty">ยังไม่มีรายการ</p></div>
+
+    <p class="muted" style="margin-top:14px;">
+      ออก 2 รายงานแยกกัน — <b>รายงานบัญชี</b>: รวมของชื่อเดียวกันเป็นแถวเดียว ไม่ระบุห้อง (ตามฟอร์มเดิม ราคา/จำนวนเงิน
+      เว้นว่างไว้ให้บัญชีกรอกเอง) · <b>รายงาน IT</b>: ละเอียดทุกรายการแยกตามห้อง/จุดที่เสีย พร้อมลิงก์รูปภาพ
+    </p>
+
+    <label>ไฟล์ template เดือนนี้ (ถ้าบัญชีส่งไฟล์ใหม่มา เลือกอันนั้น — ไม่เลือกก็ได้ จะใช้ไฟล์ที่ติดมากับแอป)</label>
+    <input type="file" id="templateFile" accept=".xlsx">
+
+    <button class="btn-main" onclick="exportExcel()" style="margin-top:14px;">📥 Export รายงานบัญชี (รวมของซ้ำ ไม่มีห้อง)</button>
+    <button class="btn-ghost" onclick="exportITDetailReport()">🗂️ Export รายงาน IT (รายละเอียดครบ ตามห้อง)</button>
+    <button class="btn-ghost" onclick="toggleQR()">🔗 แสดง QR Code สำหรับสแกนเข้าหน้านี้</button>
+    <div id="qrBox">
+      <div id="qrcode"></div>
+      <p class="muted">ปริ้นแปะไว้หน้าห้อง IT ให้ทุกคนสแกนมาแจ้งของเสียได้เลย</p>
+    </div>
+  </div>
+
+</div>
+
+<script type="module">
+/* ========= Firebase (modular SDK — ใช้ import แทน compat เพื่อเลี่ยงปัญหา
+   "firebase is not defined" ที่เกิดจากสคริปต์ compat โหลดไม่ติด) ========= */
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {
+  getFirestore, collection, addDoc, deleteDoc, doc,
+  query, where, orderBy, getDocs, serverTimestamp
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+/* ไม่ใช้ Firebase Storage แล้ว (ต้องใช้ Blaze plan) — ย่อรูปด้วย Canvas แล้วเก็บเป็น
+   Base64 ไว้ใน Firestore document แทน (ยังฟรีอยู่ ไม่ต้องผูกบัตร) */
+
+const firebaseConfig = {
+  apiKey: "AIzaSyDcMLg3qvnMkGqPJqkQvi2UbisS2stb7DQ",
+  authDomain: "breakage-it.firebaseapp.com",
+  projectId: "breakage-it",
+  storageBucket: "breakage-it.firebasestorage.app",
+  messagingSenderId: "767594802392",
+  appId: "1:767594802392:web:300f7ecc8ce24fb355fbad",
+  measurementId: "G-49VPREK0CR"
+};
+const COLLECTION = "breakage_it_logs"; // แยก collection ไม่ให้ชนกับแอปอื่น
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+
+/* ========= ย่อ/บีบอัดรูปด้วย Canvas แล้วแปลงเป็น Base64 (จำกัดขนาดไม่ให้เกิน
+   โควต้าเอกสาร Firestore ที่ 1MB ต่อเอกสาร — พยายามบีบให้เหลือราวๆ ไม่เกิน 250KB) ========= */
+function resizeImageToBase64(file, maxDim, quality){
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('อ่านไฟล์รูปไม่สำเร็จ'));
+    reader.onload = (e) => {
+      const img = new Image();
+      img.onerror = () => reject(new Error('เปิดไฟล์รูปไม่สำเร็จ'));
+      img.onload = () => {
+        let { width, height } = img;
+        if(width > height && width > maxDim){
+          height = Math.round(height * maxDim / width);
+          width = maxDim;
+        } else if(height >= width && height > maxDim){
+          width = Math.round(width * maxDim / height);
+          height = maxDim;
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = width; canvas.height = height;
+        canvas.getContext('2d').drawImage(img, 0, 0, width, height);
+        resolve(canvas.toDataURL('image/jpeg', quality));
+      };
+      img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+async function compressImage(file, limitBytes){
+  limitBytes = limitBytes || 250000; // ~250KB ไฟล์จริง (base64 จะยาวกว่านี้ราว 1.37 เท่า)
+  let maxDim = 1000, quality = 0.7;
+  let dataUrl = await resizeImageToBase64(file, maxDim, quality);
+  let tries = 0;
+  while((dataUrl.length * 0.75) > limitBytes && tries < 7){
+    if(quality > 0.35){ quality -= 0.12; }
+    else { maxDim = Math.round(maxDim * 0.8); }
+    dataUrl = await resizeImageToBase64(file, maxDim, quality);
+    tries++;
+  }
+  return dataUrl;
+}
+
+/* ========= เตรียมตัวเลือกปี/เดือน ========= */
+const yearSelect = document.getElementById('yearSelect');
+const monthOnlySelect = document.getElementById('monthOnlySelect');
+const monthNamesTH = ["","ม.ค.","ก.พ.","มี.ค.","เม.ย.","พ.ค.","มิ.ย.","ก.ค.","ส.ค.","ก.ย.","ต.ค.","พ.ย.","ธ.ค."];
+
+function initYearMonth(){
+  const now = new Date();
+  const curYear = now.getFullYear();
+  for(let y = curYear + 1; y >= curYear - 3; y--){
+    const opt = document.createElement('option');
+    opt.value = y; opt.textContent = `ปี ${y}`;
+    yearSelect.appendChild(opt);
+  }
+  yearSelect.value = curYear;
+
+  for(let m = 1; m <= 12; m++){
+    const mm = String(m).padStart(2,'0');
+    const opt = document.createElement('option');
+    opt.value = mm; opt.textContent = monthNamesTH[m];
+    monthOnlySelect.appendChild(opt);
+  }
+  monthOnlySelect.value = String(now.getMonth()+1).padStart(2,'0');
+}
+initYearMonth();
+
+function getSelectedMonth(){
+  return `${yearSelect.value}-${monthOnlySelect.value}`;
+}
+
+/* ========= เพิ่มรายการ ========= */
+async function addEntry(){
+  const description = document.getElementById('fDesc').value.trim();
+  if(!description){ alert('กรอกชื่อรายการก่อนครับ'); return; }
+  const room = document.getElementById('fRoom').value.trim();
+  const qty = parseFloat(document.getElementById('fQty').value) || 1;
+  const code = document.getElementById('fCode').value.trim();
+  const photoFile = document.getElementById('fPhoto').files[0] || null;
+  const month = getSelectedMonth();
+
+  const addBtn = document.getElementById('addBtn');
+  addBtn.disabled = true;
+  addBtn.textContent = photoFile ? 'กำลังย่อรูป...' : 'กำลังบันทึก...';
+
+  try{
+    let photo = null;
+    if(photoFile){
+      photo = await compressImage(photoFile);
+      if(photo.length > 900000){ // เผื่อไว้ไม่ให้เกิน 1MB ของเอกสาร Firestore
+        alert('รูปนี้ยังใหญ่เกินไปหลังบีบอัดแล้ว ลองถ่าย/เลือกรูปอื่นที่เล็กกว่านี้ครับ');
+        addBtn.disabled = false; addBtn.textContent = 'บันทึกรายการนี้';
+        return;
+      }
+    }
+
+    await addDoc(collection(db, COLLECTION), {
+      description, room, qty, code, photo, month,
+      createdAt: serverTimestamp()
+    });
+
+    document.getElementById('fDesc').value = '';
+    document.getElementById('fRoom').value = '';
+    document.getElementById('fQty').value = 1;
+    document.getElementById('fCode').value = '';
+    document.getElementById('fPhoto').value = '';
+    await loadEntries();
+  }catch(err){
+    console.error(err);
+    alert('บันทึกไม่สำเร็จ: ' + err.message);
+  }finally{
+    addBtn.disabled = false;
+    addBtn.textContent = 'บันทึกรายการนี้';
+  }
+}
+
+/* ========= โหลด/แสดงรายการของเดือน-ปีที่เลือก ========= */
+let currentEntries = [];
+async function loadEntries(){
+  const month = getSelectedMonth();
+  const q = query(collection(db, COLLECTION), where('month','==',month), orderBy('createdAt','asc'));
+  const snap = await getDocs(q);
+  currentEntries = [];
+  snap.forEach(d => currentEntries.push({id:d.id, ...d.data()}));
+  renderList();
+  renderDatalist();
+}
+
+function renderList(){
+  const box = document.getElementById('listBox');
+  document.getElementById('countPill').textContent = currentEntries.length + ' รายการ';
+  if(currentEntries.length === 0){
+    box.innerHTML = '<p class="empty">ยังไม่มีรายการ</p>';
+    return;
+  }
+  let html = '<table><tr><th>รายการ</th><th>ห้อง</th><th>จำนวน</th><th></th><th></th></tr>';
+  currentEntries.forEach(e => {
+    html += `<tr>
+      <td>${e.description}</td>
+      <td>${e.room||'-'}</td>
+      <td>${e.qty}</td>
+      <td>${e.photo ? `<img src="${e.photo}" class="thumb" onclick="window.viewPhoto('${e.id}')">` : ''}</td>
+      <td><button class="btn-danger" onclick="window.deleteEntry('${e.id}')">ลบ</button></td>
+    </tr>`;
+  });
+  html += '</table>';
+  box.innerHTML = html;
+}
+
+function renderDatalist(){
+  const dl = document.getElementById('descList');
+  const names = [...new Set(currentEntries.map(e=>e.description))];
+  dl.innerHTML = names.map(n=>`<option value="${n}">`).join('');
+}
+
+async function deleteEntry(id){
+  if(!confirm('ลบรายการนี้?')) return;
+  await deleteDoc(doc(db, COLLECTION, id));
+  loadEntries();
+}
+
+function viewPhoto(id){
+  const e = currentEntries.find(x => x.id === id);
+  if(!e || !e.photo) return;
+  const w = window.open('');
+  if(w){
+    w.document.write(`<title>${e.description}</title><body style="margin:0;background:#111;display:flex;align-items:center;justify-content:center;min-height:100vh;"><img src="${e.photo}" style="max-width:100%;max-height:100vh;"></body>`);
+  }
+}
+
+/* ========= Export รายงานบัญชี: ไฟล์ Excel ตามฟอร์มเดิม (รวมของซ้ำ ไม่ระบุห้อง) ========= */
+function setCell(ws, addr, value, type){
+  if(!ws[addr]) ws[addr] = {};
+  ws[addr].v = value;
+  ws[addr].t = type || (typeof value === 'number' ? 'n' : 's');
+  delete ws[addr].f;
+}
+
+async function exportExcel(){
+  if(currentEntries.length === 0){ alert('ยังไม่มีรายการสำหรับเดือนนี้'); return; }
+
+  // --- รวมรายการที่ชื่อเดียวกัน (ไม่สนใจตัวพิมพ์เล็ก-ใหญ่/เว้นวรรค) ---
+  const groups = {};
+  const order = [];
+  currentEntries.forEach(e => {
+    const key = (e.code||'') + '|' + e.description.trim().toLowerCase();
+    if(!groups[key]){
+      groups[key] = { code: e.code||'', description: e.description.trim(), qty: 0 };
+      order.push(key);
+    }
+    groups[key].qty += Number(e.qty) || 1;
+  });
+  const rows = order.map(k => groups[k]);
+
+  if(rows.length > 22){
+    alert(`มี ${rows.length} รายการหลังรวมของซ้ำแล้ว แต่ฟอร์มนี้รองรับสูงสุด 22 แถว กรุณาแจ้งผู้ดูแลระบบให้ขยายฟอร์ม (ตอนนี้จะ export แค่ 22 แถวแรก)`);
+  }
+
+  // --- หาไฟล์ template ที่จะใช้ ---
+  const fileInput = document.getElementById('templateFile');
+  let buf, outName;
+  if(fileInput.files && fileInput.files.length > 0){
+    const f = fileInput.files[0];
+    buf = await f.arrayBuffer();
+    outName = f.name;
+  } else {
+    const resp = await fetch('./template.xlsx');
+    if(!resp.ok){ alert('หา template.xlsx ไม่เจอ ตรวจว่าอัปโหลดไฟล์นี้ไว้ที่เดียวกับ index.html แล้วหรือยัง หรือเลือกไฟล์ template เดือนนี้ในช่องด้านบนแทน'); return; }
+    buf = await resp.arrayBuffer();
+    const [y,m] = getSelectedMonth().split('-');
+    outName = `Spoilage_Update_${m}-${y}.xlsx`;
+  }
+  const wb = XLSX.read(buf, {type:'array', cellStyles:true});
+  const ws = wb.Sheets['Breakage IT'];
+  if(!ws){ alert('ไม่พบชีท "Breakage IT" ใน template.xlsx'); return; }
+
+  const startRow = 10;
+  rows.slice(0,22).forEach((g,i) => {
+    const r = startRow + i;
+    // เอาแค่ชื่อของกับจำนวนรวม — ราคา/จำนวนเงิน เว้นว่างไว้ให้บัญชีกรอกเอง
+    setCell(ws, 'C'+r, g.code, 's');
+    setCell(ws, 'D'+r, g.description, 's');
+    setCell(ws, 'E'+r, g.qty, 'n');
+  });
+
+  XLSX.writeFile(wb, outName);
+}
+
+/* ========= Export รายงาน IT: รายละเอียดครบทุกรายการ แยกตามห้อง/จุดที่เสีย + ลิงก์รูป ========= */
+function exportITDetailReport(){
+  if(currentEntries.length === 0){ alert('ยังไม่มีรายการสำหรับเดือนนี้'); return; }
+
+  // หมายเหตุ: รูปเก็บเป็น Base64 ใน Firestore ไม่ใช่ลิงก์ และ SheetJS (ฟรี) ฝัง
+  // รูปจริงลงในไฟล์ Excel ไม่ได้ — คอลัมน์นี้บอกแค่ว่ามีรูปแนบไว้ไหม ดูรูปจริงได้ในหน้าเว็บ
+  const data = [["ลำดับ","วันที่แจ้ง","ห้อง/จุดที่เสีย","รายการ","จำนวน","Code","มีรูปแนบ"]];
+  currentEntries.forEach((e,i) => {
+    const d = e.createdAt && e.createdAt.toDate ? e.createdAt.toDate() : null;
+    const dateStr = d ? `${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')}/${d.getFullYear()}` : '';
+    data.push([i+1, dateStr, e.room||'-', e.description, e.qty, e.code||'', e.photo ? 'มีรูป (ดูในเว็บ)' : '']);
+  });
+
+  const ws = XLSX.utils.aoa_to_sheet(data);
+  ws['!cols'] = [{wch:6},{wch:12},{wch:16},{wch:32},{wch:8},{wch:10},{wch:16}];
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'IT Detail');
+
+  const [y,m] = getSelectedMonth().split('-');
+  XLSX.writeFile(wb, `IT_Breakage_Detail_${m}-${y}.xlsx`);
+}
+
+/* ========= QR Code สำหรับสแกนเข้าหน้านี้ ========= */
+let qrRendered = false;
+function toggleQR(){
+  const box = document.getElementById('qrBox');
+  const show = box.style.display !== 'block';
+  box.style.display = show ? 'block' : 'none';
+  if(show && !qrRendered){
+    new QRCode(document.getElementById('qrcode'), {
+      text: window.location.href,
+      width: 180, height: 180
+    });
+    qrRendered = true;
+  }
+}
+
+/* ========= เปิดฟังก์ชันให้ปุ่ม onclick="..." ในหน้า HTML เรียกได้
+   (จำเป็นเพราะ <script type="module"> มี scope ของตัวเอง ไม่ใช่ global) ========= */
+window.addEntry = addEntry;
+window.deleteEntry = deleteEntry;
+window.viewPhoto = viewPhoto;
+window.loadEntries = loadEntries;
+window.exportExcel = exportExcel;
+window.exportITDetailReport = exportITDetailReport;
+window.toggleQR = toggleQR;
+
+/* ========= เริ่มทำงาน ========= */
+loadEntries();
+</script>
+</body>
+</html>
