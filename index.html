@@ -1,14 +1,15 @@
 <!--
-  BREAKAGE LOGGER — เวอร์ชันไฟล์: V3 (อัปเดตล่าสุด)
+  BREAKAGE LOGGER — เวอร์ชันไฟล์: V5 (อัปเดตล่าสุด)
   สิ่งที่แก้ไข/เพิ่มในเวอร์ชันนี้:
-  - แก้บั๊ก Export รายงานบัญชีที่ทำให้เส้นขอบ/รูปแบบตารางในไฟล์ Excel หายไป
-    (เปลี่ยนจาก SheetJS มาใช้ ExcelJS ซึ่งรักษารูปแบบเดิมของ template ได้ครบกว่า)
-  - ทำรายงาน IT (ปุ่ม Export รายงาน IT) ใหม่ทั้งหมด: จัดหน้าตาให้สวย อ่านง่าย มีสีหัวตาราง
-    เส้นขอบ แถบสีสลับแถว และเพิ่มชีท "สรุป" (สรุปยอดรวม + สรุปตามรายการ + สรุปตามผู้บันทึก)
-  - รวมช่อง "ถ่ายรูปใหม่" กับ "เลือกจากคลังภาพ" เป็นช่องเดียว (แตะแล้วเบราว์เซอร์ให้เลือกเองว่า
-    จะถ่ายรูปใหม่หรือเลือกจากคลังภาพ)
+  - รายงาน IT: คอลัมน์ "รูปภาพ" เปลี่ยนจากข้อความ "มีรูป (ดูในเว็บ)" เป็นการฝังรูปจริงลงในเซลล์เลย
+    (เปิดไฟล์ Excel ก็เห็นรูปได้ทันที ไม่ต้องกดลิงก์หรือเปิดเว็บ — Excel ทำลิงก์ไปยังรูป Base64
+    ไม่ได้เพราะยาวเกินขีดจำกัดของ hyperlink เลยฝังรูปจริงแทนซึ่งใช้งานได้ดีกว่า)
 
   ประวัติเวอร์ชันก่อนหน้า:
+  V4 — ตัดข้อความ "(สวย อ่านง่าย มีสรุป)" และ "(รวมของซ้ำ ไม่มีห้อง)" ออกจากปุ่ม Export ทั้งสอง
+  V3 — แก้บั๊ก Export รายงานบัญชีที่เส้นขอบ/รูปแบบตารางหายไป (เปลี่ยนจาก SheetJS มาใช้ ExcelJS),
+       ทำรายงาน IT ใหม่ให้สวย อ่านง่าย มีชีท "สรุป" (สรุปยอดรวม/ตามรายการ/ตามผู้บันทึก),
+       รวมช่อง "ถ่ายรูปใหม่" กับ "เลือกจากคลังภาพ" เป็นช่องเดียว
   V2 — เปลี่ยน "รายการ/ชื่ออุปกรณ์" เป็น dropdown เลือกรายการที่ตั้งไว้ล่วงหน้า, เปลี่ยนช่อง Code
        เป็น "ผู้บันทึก" (เลือก Toy/James), ตรวจและแก้คำผิดในข้อความเมนูต่างๆ
   V1 — เวอร์ชันแรก: ฟอร์มบันทึกของเสีย, เก็บข้อมูลบน Firestore, Export เป็น Excel 2 แบบ
@@ -148,15 +149,15 @@
 
     <p class="muted" style="margin-top:14px;">
       ออก 2 รายงานแยกกัน — <b>รายงานบัญชี</b>: รวมของชื่อเดียวกันเป็นแถวเดียว ไม่ระบุห้อง (ตามฟอร์มเดิม ราคา/จำนวนเงิน
-      เว้นว่างไว้ให้บัญชีกรอกเอง) · <b>รายงาน IT</b>: ละเอียดทุกรายการแยกตามห้อง/จุดที่เสีย พร้อมระบุว่ามีรูปแนบหรือไม่
-      (ดูรูปจริงได้ในหน้าเว็บนี้)
+      เว้นว่างไว้ให้บัญชีกรอกเอง) · <b>รายงาน IT</b>: ละเอียดทุกรายการแยกตามห้อง/จุดที่เสีย พร้อมรูปภาพจริง
+      ฝังอยู่ในไฟล์ (ไม่ต้องเปิดเว็บก็เห็นรูปได้)
     </p>
 
     <label>ไฟล์ template เดือนนี้ (ถ้าบัญชีส่งไฟล์ใหม่มา เลือกอันนั้น — ไม่เลือกก็ได้ จะใช้ไฟล์ที่ติดมากับแอป)</label>
     <input type="file" id="templateFile" accept=".xlsx">
 
-    <button class="btn-main" id="exportAccBtn" onclick="exportExcel()" style="margin-top:14px;">📥 Export รายงานบัญชี (รวมของซ้ำ ไม่มีห้อง)</button>
-    <button class="btn-ghost" id="exportItBtn" onclick="exportITDetailReport()">🗂️ Export รายงาน IT (สวย อ่านง่าย มีสรุป)</button>
+    <button class="btn-main" id="exportAccBtn" onclick="exportExcel()" style="margin-top:14px;">📥 Export รายงานบัญชี</button>
+    <button class="btn-ghost" id="exportItBtn" onclick="exportITDetailReport()">🗂️ Export รายงาน IT</button>
     <button class="btn-ghost" onclick="toggleQR()">🔗 แสดง QR Code สำหรับสแกนเข้าหน้านี้</button>
     <div id="qrBox">
       <div id="qrcode"></div>
@@ -165,8 +166,7 @@
   </div>
 
   <p class="muted" style="text-align:center;">
-    index V3 — แก้ Export รายงานบัญชีให้คงเส้นขอบ/รูปแบบของฟอร์มเดิม, ทำรายงาน IT ใหม่ให้สวยและมีชีทสรุป,
-    รวมช่องรูปภาพเป็นช่องเดียว
+    index V5 — รายงาน IT ฝังรูปจริงลงในไฟล์ Excel แทนข้อความ "มีรูป"
   </p>
 
 </div>
@@ -500,22 +500,42 @@ async function exportITDetailReport(){
     detail.getCell('A1').font = { bold:true, size:14, color:{argb:'FF1D4ED8'} };
     detail.getRow(1).height = 26;
 
-    const headers = ['ลำดับ','วันที่แจ้ง','ห้อง/จุดที่เสีย','รายการ','จำนวน','ผู้บันทึก','มีรูปแนบ'];
+    const headers = ['ลำดับ','วันที่แจ้ง','ห้อง/จุดที่เสีย','รายการ','จำนวน','ผู้บันทึก','รูปภาพ'];
     headers.forEach((h,i) => detail.getCell(2, i+1).value = h);
     styleHeaderRow(detail.getRow(2));
     detail.columns = [
       { key:'no', width:7 }, { key:'date', width:13 }, { key:'room', width:16 },
-      { key:'desc', width:32 }, { key:'qty', width:9 }, { key:'by', width:12 }, { key:'photo', width:16 }
+      { key:'desc', width:32 }, { key:'qty', width:9 }, { key:'by', width:12 }, { key:'photo', width:12 }
     ];
 
+    // หมายเหตุ: Excel ไม่รองรับลิงก์ที่ชี้ไปยังรูปแบบ Base64 (ยาวเกินขีดจำกัดของ hyperlink)
+    // เลยฝัง "รูปจริง" ลงในเซลล์ไปเลยแทน — เปิดไฟล์ดูได้ทันที ไม่ต้องกดลิงก์
     let totalQty = 0;
     currentEntries.forEach((e,i) => {
+      const rowNum = 3 + i;
       const d = e.createdAt && e.createdAt.toDate ? e.createdAt.toDate() : null;
       const dateStr = d ? `${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')}/${d.getFullYear()}` : '';
       const qty = Number(e.qty) || 1;
       totalQty += qty;
-      const row = detail.getRow(3+i);
-      row.values = [i+1, dateStr, e.room||'-', e.description, qty, e.enteredBy||'-', e.photo ? 'มีรูป (ดูในเว็บ)' : '-'];
+      const row = detail.getRow(rowNum);
+      row.values = [i+1, dateStr, e.room||'-', e.description, qty, e.enteredBy||'-', ''];
+
+      if(e.photo){
+        try{
+          const base64Data = e.photo.split(',')[1];
+          const imgId = workbook.addImage({ base64: base64Data, extension: 'jpeg' });
+          detail.addImage(imgId, {
+            tl: { col: 6.05, row: (rowNum - 1) + 0.05 },
+            ext: { width: 50, height: 50 }
+          });
+          row.height = 40;
+        }catch(err){
+          console.error('แนบรูปแถวที่', rowNum, 'ไม่สำเร็จ', err);
+          detail.getCell(rowNum, 7).value = 'แนบรูปไม่สำเร็จ';
+        }
+      } else {
+        detail.getCell(rowNum, 7).value = '-';
+      }
     });
     styleDataRange(detail, 3, 2+currentEntries.length, 7);
 
