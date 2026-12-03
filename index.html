@@ -1,11 +1,13 @@
 <!--
-  BREAKAGE LOGGER — เวอร์ชันไฟล์: V5 (อัปเดตล่าสุด)
+  BREAKAGE LOGGER — เวอร์ชันไฟล์: V6 (อัปเดตล่าสุด)
   สิ่งที่แก้ไข/เพิ่มในเวอร์ชันนี้:
-  - รายงาน IT: คอลัมน์ "รูปภาพ" เปลี่ยนจากข้อความ "มีรูป (ดูในเว็บ)" เป็นการฝังรูปจริงลงในเซลล์เลย
-    (เปิดไฟล์ Excel ก็เห็นรูปได้ทันที ไม่ต้องกดลิงก์หรือเปิดเว็บ — Excel ทำลิงก์ไปยังรูป Base64
-    ไม่ได้เพราะยาวเกินขีดจำกัดของ hyperlink เลยฝังรูปจริงแทนซึ่งใช้งานได้ดีกว่า)
+  - ช่อง "รายละเอียดเพิ่มเติม" (เดิมโชว์แค่ตอนเลือก "อื่นๆ") ตอนนี้โชว์ตลอดไม่ว่าจะเลือกรายการไหน
+    ใช้พิมพ์รายละเอียดเสริมต่อท้ายชื่อของที่เลือกได้ (ไม่บังคับ) ยกเว้นเลือก "อื่นๆ" ที่ต้องกรอกช่องนี้
+    (ใช้เป็นชื่ออุปกรณ์แทน เพราะ "อื่นๆ" เองไม่มีชื่อในตัว)
 
   ประวัติเวอร์ชันก่อนหน้า:
+  V5 — รายงาน IT: คอลัมน์ "รูปภาพ" เปลี่ยนจากข้อความ "มีรูป (ดูในเว็บ)" เป็นการฝังรูปจริงลงในเซลล์เลย
+       (Excel ทำลิงก์ไปยังรูป Base64 ไม่ได้เพราะยาวเกินขีดจำกัดของ hyperlink เลยฝังรูปจริงแทน)
   V4 — ตัดข้อความ "(สวย อ่านง่าย มีสรุป)" และ "(รวมของซ้ำ ไม่มีห้อง)" ออกจากปุ่ม Export ทั้งสอง
   V3 — แก้บั๊ก Export รายงานบัญชีที่เส้นขอบ/รูปแบบตารางหายไป (เปลี่ยนจาก SheetJS มาใช้ ExcelJS),
        ทำรายงาน IT ใหม่ให้สวย อ่านง่าย มีชีท "สรุป" (สรุปยอดรวม/ตามรายการ/ตามผู้บันทึก),
@@ -94,7 +96,7 @@
     <h2>➕ เพิ่มรายการของเสีย</h2>
 
     <label>รายการ / ชื่ออุปกรณ์</label>
-    <select id="fDescSelect" onchange="window.toggleOtherDesc()">
+    <select id="fDescSelect">
       <option value="โทรศัพท์ในห้องน้ำ">โทรศัพท์ในห้องน้ำ</option>
       <option value="โทรศัพท์หัวเตียง">โทรศัพท์หัวเตียง</option>
       <option value="TV LG 42 นิ้ว">TV LG 42 นิ้ว</option>
@@ -108,7 +110,8 @@
       <option value="แบตเตอรี่ UPS">แบตเตอรี่ UPS</option>
       <option value="อื่นๆ">อื่นๆ</option>
     </select>
-    <input id="fDescOther" placeholder="ระบุชื่ออุปกรณ์ (ถ้ามี)" style="display:none; margin-top:8px;">
+    <label>รายละเอียดเพิ่มเติม (ถ้ามี — แต่ถ้าเลือก "อื่นๆ" ด้านบน ต้องกรอกช่องนี้)</label>
+    <input id="fDescOther" placeholder="เช่น สายขาด, จอแตก หรือระบุชื่ออุปกรณ์กรณีเลือก อื่นๆ">
 
     <div class="row2">
       <div>
@@ -166,7 +169,7 @@
   </div>
 
   <p class="muted" style="text-align:center;">
-    index V5 — รายงาน IT ฝังรูปจริงลงในไฟล์ Excel แทนข้อความ "มีรูป"
+    index V6 — ช่อง "รายละเอียดเพิ่มเติม" โชว์ตลอด ใช้กับทุกรายการได้ (บังคับกรอกเฉพาะตอนเลือก "อื่นๆ")
   </p>
 
 </div>
@@ -269,16 +272,17 @@ function getSelectedMonth(){
 }
 
 /* ========= เลือก "อื่นๆ" แล้วโชว์ช่องให้พิมพ์เพิ่ม ========= */
-function toggleOtherDesc(){
-  const sel = document.getElementById('fDescSelect').value;
-  document.getElementById('fDescOther').style.display = (sel === 'อื่นๆ') ? 'block' : 'none';
-}
-
 /* ========= เพิ่มรายการ ========= */
 async function addEntry(){
   const descSelect = document.getElementById('fDescSelect').value;
   const descOther = document.getElementById('fDescOther').value.trim();
-  const description = (descSelect === 'อื่นๆ') ? (descOther || 'อื่นๆ') : descSelect;
+  let description;
+  if(descSelect === 'อื่นๆ'){
+    if(!descOther){ alert('เลือก "อื่นๆ" แล้วต้องระบุชื่ออุปกรณ์ในช่อง "รายละเอียดเพิ่มเติม" ด้วยครับ'); return; }
+    description = descOther;
+  } else {
+    description = descOther ? `${descSelect} (${descOther})` : descSelect;
+  }
 
   const enteredBy = document.getElementById('fUser').value;
   if(!enteredBy){ alert('เลือกคนลงระบบก่อนครับ'); return; }
@@ -310,7 +314,6 @@ async function addEntry(){
 
     document.getElementById('fDescSelect').selectedIndex = 0;
     document.getElementById('fDescOther').value = '';
-    document.getElementById('fDescOther').style.display = 'none';
     document.getElementById('fRoom').value = '';
     document.getElementById('fQty').value = 1;
     document.getElementById('fUser').selectedIndex = 0;
@@ -644,7 +647,6 @@ function toggleQR(){
 /* ========= เปิดฟังก์ชันให้ปุ่ม onclick="..." ในหน้า HTML เรียกได้
    (จำเป็นเพราะ <script type="module"> มี scope ของตัวเอง ไม่ใช่ global) ========= */
 window.addEntry = addEntry;
-window.toggleOtherDesc = toggleOtherDesc;
 window.deleteEntry = deleteEntry;
 window.viewPhoto = viewPhoto;
 window.loadEntries = loadEntries;
