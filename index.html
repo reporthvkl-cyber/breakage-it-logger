@@ -1,3 +1,19 @@
+<!--
+  BREAKAGE LOGGER — เวอร์ชันไฟล์: V3 (อัปเดตล่าสุด)
+  สิ่งที่แก้ไข/เพิ่มในเวอร์ชันนี้:
+  - แก้บั๊ก Export รายงานบัญชีที่ทำให้เส้นขอบ/รูปแบบตารางในไฟล์ Excel หายไป
+    (เปลี่ยนจาก SheetJS มาใช้ ExcelJS ซึ่งรักษารูปแบบเดิมของ template ได้ครบกว่า)
+  - ทำรายงาน IT (ปุ่ม Export รายงาน IT) ใหม่ทั้งหมด: จัดหน้าตาให้สวย อ่านง่าย มีสีหัวตาราง
+    เส้นขอบ แถบสีสลับแถว และเพิ่มชีท "สรุป" (สรุปยอดรวม + สรุปตามรายการ + สรุปตามผู้บันทึก)
+  - รวมช่อง "ถ่ายรูปใหม่" กับ "เลือกจากคลังภาพ" เป็นช่องเดียว (แตะแล้วเบราว์เซอร์ให้เลือกเองว่า
+    จะถ่ายรูปใหม่หรือเลือกจากคลังภาพ)
+
+  ประวัติเวอร์ชันก่อนหน้า:
+  V2 — เปลี่ยน "รายการ/ชื่ออุปกรณ์" เป็น dropdown เลือกรายการที่ตั้งไว้ล่วงหน้า, เปลี่ยนช่อง Code
+       เป็น "ผู้บันทึก" (เลือก Toy/James), ตรวจและแก้คำผิดในข้อความเมนูต่างๆ
+  V1 — เวอร์ชันแรก: ฟอร์มบันทึกของเสีย, เก็บข้อมูลบน Firestore, Export เป็น Excel 2 แบบ
+       (รายงานบัญชี/รายงาน IT), QR Code สำหรับเข้าหน้าเว็บ, แนบรูปภาพแบบ Base64 (ไม่ใช้ Storage)
+-->
 <!DOCTYPE html>
 <html lang="th">
 <head>
@@ -5,8 +21,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>แจ้งของเสีย/ของชำรุด - IT</title>
 
-<!-- SheetJS: อ่าน/เขียนไฟล์ Excel ในเบราว์เซอร์ -->
-<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<!-- ExcelJS: อ่าน/เขียนไฟล์ Excel โดยคงฟอร์แมต/เส้นขอบ/สีของ template เดิมไว้ครบ
+     (เปลี่ยนจาก SheetJS เพราะเวอร์ชันฟรีของ SheetJS เขียนรูปแบบ/เส้นขอบกลับไม่ได้) -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
 
 <!-- QRCode generator -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
@@ -104,16 +121,8 @@
     </div>
 
     <label>รูปภาพ (ถ้ามี)</label>
-    <div class="row2">
-      <div>
-        <label class="muted" style="margin:0 0 4px;">📷 ถ่ายรูปใหม่</label>
-        <input id="fPhotoCamera" type="file" accept="image/*" capture="environment">
-      </div>
-      <div>
-        <label class="muted" style="margin:0 0 4px;">🖼️ เลือกจากคลังภาพ</label>
-        <input id="fPhotoGallery" type="file" accept="image/*">
-      </div>
-    </div>
+    <input id="fPhoto" type="file" accept="image/*">
+    <p class="muted" style="margin-top:4px;">แตะแล้วเลือกได้เองว่าจะถ่ายรูปใหม่หรือเลือกจากคลังภาพ</p>
 
     <label>ผู้บันทึก</label>
     <select id="fUser">
@@ -146,14 +155,19 @@
     <label>ไฟล์ template เดือนนี้ (ถ้าบัญชีส่งไฟล์ใหม่มา เลือกอันนั้น — ไม่เลือกก็ได้ จะใช้ไฟล์ที่ติดมากับแอป)</label>
     <input type="file" id="templateFile" accept=".xlsx">
 
-    <button class="btn-main" onclick="exportExcel()" style="margin-top:14px;">📥 Export รายงานบัญชี (รวมของซ้ำ ไม่มีห้อง)</button>
-    <button class="btn-ghost" onclick="exportITDetailReport()">🗂️ Export รายงาน IT (รายละเอียดครบ ตามห้อง)</button>
+    <button class="btn-main" id="exportAccBtn" onclick="exportExcel()" style="margin-top:14px;">📥 Export รายงานบัญชี (รวมของซ้ำ ไม่มีห้อง)</button>
+    <button class="btn-ghost" id="exportItBtn" onclick="exportITDetailReport()">🗂️ Export รายงาน IT (สวย อ่านง่าย มีสรุป)</button>
     <button class="btn-ghost" onclick="toggleQR()">🔗 แสดง QR Code สำหรับสแกนเข้าหน้านี้</button>
     <div id="qrBox">
       <div id="qrcode"></div>
       <p class="muted">พิมพ์ออกมาแปะไว้หน้าห้อง IT ให้ทุกคนสแกนมาแจ้งของเสียได้เลย</p>
     </div>
   </div>
+
+  <p class="muted" style="text-align:center;">
+    index V3 — แก้ Export รายงานบัญชีให้คงเส้นขอบ/รูปแบบของฟอร์มเดิม, ทำรายงาน IT ใหม่ให้สวยและมีชีทสรุป,
+    รวมช่องรูปภาพเป็นช่องเดียว
+  </p>
 
 </div>
 
@@ -271,8 +285,7 @@ async function addEntry(){
 
   const room = document.getElementById('fRoom').value.trim();
   const qty = parseFloat(document.getElementById('fQty').value) || 1;
-  const photoFile = document.getElementById('fPhotoCamera').files[0]
-    || document.getElementById('fPhotoGallery').files[0] || null;
+  const photoFile = document.getElementById('fPhoto').files[0] || null;
   const month = getSelectedMonth();
 
   const addBtn = document.getElementById('addBtn');
@@ -301,8 +314,7 @@ async function addEntry(){
     document.getElementById('fRoom').value = '';
     document.getElementById('fQty').value = 1;
     document.getElementById('fUser').selectedIndex = 0;
-    document.getElementById('fPhotoCamera').value = '';
-    document.getElementById('fPhotoGallery').value = '';
+    document.getElementById('fPhoto').value = '';
     await loadEntries();
   }catch(err){
     console.error(err);
@@ -361,83 +373,237 @@ function viewPhoto(id){
   }
 }
 
-/* ========= Export รายงานบัญชี: ไฟล์ Excel ตามฟอร์มเดิม (รวมของซ้ำ ไม่ระบุห้อง) ========= */
-function setCell(ws, addr, value, type){
-  if(!ws[addr]) ws[addr] = {};
-  ws[addr].v = value;
-  ws[addr].t = type || (typeof value === 'number' ? 'n' : 's');
-  delete ws[addr].f;
+/* ========= ดาวน์โหลดไฟล์ที่สร้างด้วย ExcelJS (คืนมาเป็น ArrayBuffer/Buffer) ========= */
+function downloadWorkbookBuffer(buf, filename){
+  const blob = new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 3000);
 }
 
+/* ========= Export รายงานบัญชี: ไฟล์ Excel ตามฟอร์มเดิม (รวมของซ้ำ ไม่ระบุห้อง)
+   ใช้ ExcelJS โหลด template เดิมแล้วแก้แค่ค่าในเซลล์ — เส้นขอบ/สี/ฟอนต์เดิมของฟอร์ม
+   จะไม่หายไปเหมือนตอนใช้ SheetJS เวอร์ชันฟรี ========= */
 async function exportExcel(){
   if(currentEntries.length === 0){ alert('ยังไม่มีรายการสำหรับเดือนนี้'); return; }
 
-  // --- รวมรายการที่ชื่อเดียวกัน (ไม่สนใจตัวพิมพ์เล็ก-ใหญ่/เว้นวรรค) ---
-  const groups = {};
-  const order = [];
-  currentEntries.forEach(e => {
-    const key = e.description.trim().toLowerCase();
-    if(!groups[key]){
-      groups[key] = { description: e.description.trim(), qty: 0 };
-      order.push(key);
+  const btn = document.getElementById('exportAccBtn');
+  const oldText = btn.textContent;
+  btn.disabled = true; btn.textContent = 'กำลังสร้างไฟล์...';
+
+  try{
+    // --- รวมรายการที่ชื่อเดียวกัน (ไม่สนใจตัวพิมพ์เล็ก-ใหญ่/เว้นวรรค) ---
+    const groups = {};
+    const order = [];
+    currentEntries.forEach(e => {
+      const key = e.description.trim().toLowerCase();
+      if(!groups[key]){
+        groups[key] = { description: e.description.trim(), qty: 0 };
+        order.push(key);
+      }
+      groups[key].qty += Number(e.qty) || 1;
+    });
+    const rows = order.map(k => groups[k]);
+
+    if(rows.length > 22){
+      alert(`มี ${rows.length} รายการหลังรวมของซ้ำแล้ว แต่ฟอร์มนี้รองรับสูงสุด 22 แถว กรุณาแจ้งผู้ดูแลระบบให้ขยายฟอร์ม (ตอนนี้จะ export แค่ 22 แถวแรก)`);
     }
-    groups[key].qty += Number(e.qty) || 1;
-  });
-  const rows = order.map(k => groups[k]);
 
-  if(rows.length > 22){
-    alert(`มี ${rows.length} รายการหลังรวมของซ้ำแล้ว แต่ฟอร์มนี้รองรับสูงสุด 22 แถว กรุณาแจ้งผู้ดูแลระบบให้ขยายฟอร์ม (ตอนนี้จะ export แค่ 22 แถวแรก)`);
+    // --- หาไฟล์ template ที่จะใช้ ---
+    const fileInput = document.getElementById('templateFile');
+    let buf, outName;
+    if(fileInput.files && fileInput.files.length > 0){
+      const f = fileInput.files[0];
+      buf = await f.arrayBuffer();
+      outName = f.name;
+    } else {
+      const resp = await fetch('./template.xlsx');
+      if(!resp.ok){ alert('หา template.xlsx ไม่เจอ ตรวจว่าอัปโหลดไฟล์นี้ไว้ที่เดียวกับ index.html แล้วหรือยัง หรือเลือกไฟล์ template เดือนนี้ในช่องด้านบนแทน'); return; }
+      buf = await resp.arrayBuffer();
+      const [y,m] = getSelectedMonth().split('-');
+      outName = `Spoilage_Update_${m}-${y}.xlsx`;
+    }
+
+    const workbook = new ExcelJS.Workbook();
+    await workbook.xlsx.load(buf);
+    const ws = workbook.getWorksheet('Breakage IT');
+    if(!ws){ alert('ไม่พบชีท "Breakage IT" ใน template.xlsx'); return; }
+
+    const startRow = 10;
+    rows.slice(0,22).forEach((g,i) => {
+      const r = startRow + i;
+      // เอาแค่ชื่อของกับจำนวนรวม — Code/ราคา/จำนวนเงิน เว้นว่างไว้ให้บัญชีกรอกเอง
+      // (ตั้งแค่ .value ไม่แตะ .style จึงยังใช้เส้นขอบ/ฟอนต์เดิมของ template อยู่)
+      ws.getCell('D'+r).value = g.description;
+      ws.getCell('E'+r).value = g.qty;
+    });
+
+    const outBuf = await workbook.xlsx.writeBuffer();
+    downloadWorkbookBuffer(outBuf, outName);
+  }catch(err){
+    console.error(err);
+    alert('สร้างไฟล์ไม่สำเร็จ: ' + err.message);
+  }finally{
+    btn.disabled = false; btn.textContent = oldText;
   }
-
-  // --- หาไฟล์ template ที่จะใช้ ---
-  const fileInput = document.getElementById('templateFile');
-  let buf, outName;
-  if(fileInput.files && fileInput.files.length > 0){
-    const f = fileInput.files[0];
-    buf = await f.arrayBuffer();
-    outName = f.name;
-  } else {
-    const resp = await fetch('./template.xlsx');
-    if(!resp.ok){ alert('หา template.xlsx ไม่เจอ ตรวจว่าอัปโหลดไฟล์นี้ไว้ที่เดียวกับ index.html แล้วหรือยัง หรือเลือกไฟล์ template เดือนนี้ในช่องด้านบนแทน'); return; }
-    buf = await resp.arrayBuffer();
-    const [y,m] = getSelectedMonth().split('-');
-    outName = `Spoilage_Update_${m}-${y}.xlsx`;
-  }
-  const wb = XLSX.read(buf, {type:'array', cellStyles:true});
-  const ws = wb.Sheets['Breakage IT'];
-  if(!ws){ alert('ไม่พบชีท "Breakage IT" ใน template.xlsx'); return; }
-
-  const startRow = 10;
-  rows.slice(0,22).forEach((g,i) => {
-    const r = startRow + i;
-    // เอาแค่ชื่อของกับจำนวนรวม — Code/ราคา/จำนวนเงิน เว้นว่างไว้ให้บัญชีกรอกเอง
-    setCell(ws, 'D'+r, g.description, 's');
-    setCell(ws, 'E'+r, g.qty, 'n');
-  });
-
-  XLSX.writeFile(wb, outName);
 }
 
-/* ========= Export รายงาน IT: รายละเอียดครบทุกรายการ แยกตามห้อง/จุดที่เสีย + สถานะรูปแนบ ========= */
-function exportITDetailReport(){
+/* ========= ลงสีหัวตาราง (ใช้กับ Row ของ ExcelJS) ========= */
+function styleHeaderRow(row){
+  row.eachCell({ includeEmpty: true }, c => {
+    c.font = { bold: true, color: { argb: 'FFFFFFFF' } };
+    c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1D4ED8' } };
+    c.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
+    c.border = {
+      top: {style:'thin', color:{argb:'FF1D4ED8'}}, left: {style:'thin', color:{argb:'FF1D4ED8'}},
+      bottom: {style:'thin', color:{argb:'FF1D4ED8'}}, right: {style:'thin', color:{argb:'FF1D4ED8'}}
+    };
+  });
+  row.height = 22;
+}
+
+/* ========= ใส่เส้นขอบ + แถบสีสลับแถว ให้ช่วงแถวข้อมูล (ws, แถวเริ่ม, แถวจบ, จำนวนคอลัมน์) ========= */
+function styleDataRange(ws, startRow, endRow, numCols){
+  for(let r = startRow; r <= endRow; r++){
+    for(let c = 1; c <= numCols; c++){
+      const cell = ws.getCell(r, c);
+      cell.border = {
+        top:{style:'thin', color:{argb:'FFE5E7EB'}}, left:{style:'thin', color:{argb:'FFE5E7EB'}},
+        bottom:{style:'thin', color:{argb:'FFE5E7EB'}}, right:{style:'thin', color:{argb:'FFE5E7EB'}}
+      };
+      if((r - startRow) % 2 === 1){
+        cell.fill = { type:'pattern', pattern:'solid', fgColor:{argb:'FFF1F5F9'} };
+      }
+      cell.alignment = { vertical: 'middle' };
+    }
+  }
+}
+
+/* ========= Export รายงาน IT: จัดสวย อ่านง่าย + ชีทสรุป (สรุปรวม / ตามรายการ / ตามผู้บันทึก) ========= */
+async function exportITDetailReport(){
   if(currentEntries.length === 0){ alert('ยังไม่มีรายการสำหรับเดือนนี้'); return; }
 
-  // หมายเหตุ: รูปเก็บเป็น Base64 ใน Firestore ไม่ใช่ลิงก์ และ SheetJS (ฟรี) ฝัง
-  // รูปจริงลงในไฟล์ Excel ไม่ได้ — คอลัมน์นี้บอกแค่ว่ามีรูปแนบไว้ไหม ดูรูปจริงได้ในหน้าเว็บ
-  const data = [["ลำดับ","วันที่แจ้ง","ห้อง/จุดที่เสีย","รายการ","จำนวน","ผู้บันทึก","มีรูปแนบ"]];
-  currentEntries.forEach((e,i) => {
-    const d = e.createdAt && e.createdAt.toDate ? e.createdAt.toDate() : null;
-    const dateStr = d ? `${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')}/${d.getFullYear()}` : '';
-    data.push([i+1, dateStr, e.room||'-', e.description, e.qty, e.enteredBy||'', e.photo ? 'มีรูป (ดูในเว็บ)' : '']);
-  });
+  const btn = document.getElementById('exportItBtn');
+  const oldText = btn.textContent;
+  btn.disabled = true; btn.textContent = 'กำลังสร้างไฟล์...';
 
-  const ws = XLSX.utils.aoa_to_sheet(data);
-  ws['!cols'] = [{wch:6},{wch:12},{wch:16},{wch:32},{wch:8},{wch:10},{wch:16}];
-  const wb = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, ws, 'IT Detail');
+  try{
+    const monthLabel = `${monthNamesTH[parseInt(monthOnlySelect.value,10)]} ${yearSelect.value}`;
+    const workbook = new ExcelJS.Workbook();
 
-  const [y,m] = getSelectedMonth().split('-');
-  XLSX.writeFile(wb, `IT_Breakage_Detail_${m}-${y}.xlsx`);
+    /* ---------- ชีท "รายละเอียด" ---------- */
+    const detail = workbook.addWorksheet('รายละเอียด', { views: [{ state:'frozen', ySplit:2 }] });
+    detail.mergeCells('A1:G1');
+    detail.getCell('A1').value = `รายงาน IT — ของเสีย/ของชำรุด (${monthLabel})`;
+    detail.getCell('A1').font = { bold:true, size:14, color:{argb:'FF1D4ED8'} };
+    detail.getRow(1).height = 26;
+
+    const headers = ['ลำดับ','วันที่แจ้ง','ห้อง/จุดที่เสีย','รายการ','จำนวน','ผู้บันทึก','มีรูปแนบ'];
+    headers.forEach((h,i) => detail.getCell(2, i+1).value = h);
+    styleHeaderRow(detail.getRow(2));
+    detail.columns = [
+      { key:'no', width:7 }, { key:'date', width:13 }, { key:'room', width:16 },
+      { key:'desc', width:32 }, { key:'qty', width:9 }, { key:'by', width:12 }, { key:'photo', width:16 }
+    ];
+
+    let totalQty = 0;
+    currentEntries.forEach((e,i) => {
+      const d = e.createdAt && e.createdAt.toDate ? e.createdAt.toDate() : null;
+      const dateStr = d ? `${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')}/${d.getFullYear()}` : '';
+      const qty = Number(e.qty) || 1;
+      totalQty += qty;
+      const row = detail.getRow(3+i);
+      row.values = [i+1, dateStr, e.room||'-', e.description, qty, e.enteredBy||'-', e.photo ? 'มีรูป (ดูในเว็บ)' : '-'];
+    });
+    styleDataRange(detail, 3, 2+currentEntries.length, 7);
+
+    const totalRowNum = 3 + currentEntries.length;
+    detail.mergeCells(`A${totalRowNum}:D${totalRowNum}`);
+    detail.getCell(`A${totalRowNum}`).value = 'รวมทั้งหมด';
+    detail.getCell(`E${totalRowNum}`).value = totalQty;
+    detail.getRow(totalRowNum).font = { bold:true };
+    detail.getRow(totalRowNum).eachCell(c => { c.border = { top:{style:'double'} }; });
+
+    /* ---------- ชีท "สรุป" ---------- */
+    const summary = workbook.addWorksheet('สรุป');
+    summary.getColumn(1).width = 30;
+    summary.getColumn(2).width = 16;
+    summary.getColumn(3).width = 18;
+
+    summary.mergeCells('A1:C1');
+    summary.getCell('A1').value = `สรุปของเสีย/ของชำรุด — ${monthLabel}`;
+    summary.getCell('A1').font = { bold:true, size:14, color:{argb:'FF1D4ED8'} };
+    summary.getRow(1).height = 26;
+
+    summary.getCell('A3').value = 'จำนวนของเสียรวมทั้งหมด (ชิ้น)';
+    summary.getCell('B3').value = totalQty;
+    summary.getCell('B3').font = { bold:true, size:12 };
+    summary.getCell('A4').value = 'จำนวนครั้งที่แจ้ง';
+    summary.getCell('B4').value = currentEntries.length;
+    summary.getCell('B4').font = { bold:true, size:12 };
+
+    // สรุปตามรายการ
+    const byDesc = {};
+    currentEntries.forEach(e => {
+      const k = e.description.trim();
+      if(!byDesc[k]) byDesc[k] = { qty:0, count:0 };
+      byDesc[k].qty += Number(e.qty) || 1;
+      byDesc[k].count += 1;
+    });
+    const sortedDesc = Object.entries(byDesc).sort((a,b) => b[1].qty - a[1].qty);
+
+    let r = 6;
+    summary.getCell(`A${r}`).value = 'สรุปตามรายการ';
+    summary.getCell(`A${r}`).font = { bold:true, size:12 };
+    r++;
+    summary.getCell(`A${r}`).value = 'รายการ';
+    summary.getCell(`B${r}`).value = 'จำนวนรวม';
+    summary.getCell(`C${r}`).value = 'จำนวนครั้งที่แจ้ง';
+    styleHeaderRow(summary.getRow(r));
+    const descTableStart = r+1;
+    r++;
+    sortedDesc.forEach(([desc,v]) => {
+      summary.getCell(`A${r}`).value = desc;
+      summary.getCell(`B${r}`).value = v.qty;
+      summary.getCell(`C${r}`).value = v.count;
+      r++;
+    });
+    if(sortedDesc.length > 0) styleDataRange(summary, descTableStart, r-1, 3);
+
+    // สรุปตามผู้บันทึก
+    r += 2;
+    summary.getCell(`A${r}`).value = 'สรุปตามผู้บันทึก';
+    summary.getCell(`A${r}`).font = { bold:true, size:12 };
+    r++;
+    summary.getCell(`A${r}`).value = 'ผู้บันทึก';
+    summary.getCell(`B${r}`).value = 'จำนวนรวมที่แจ้ง';
+    styleHeaderRow(summary.getRow(r));
+    const userTableStart = r+1;
+    r++;
+    const byUser = {};
+    currentEntries.forEach(e => {
+      const u = e.enteredBy || 'ไม่ระบุ';
+      byUser[u] = (byUser[u]||0) + (Number(e.qty) || 1);
+    });
+    const sortedUser = Object.entries(byUser).sort((a,b) => b[1]-a[1]);
+    sortedUser.forEach(([u,q]) => {
+      summary.getCell(`A${r}`).value = u;
+      summary.getCell(`B${r}`).value = q;
+      r++;
+    });
+    if(sortedUser.length > 0) styleDataRange(summary, userTableStart, r-1, 2);
+
+    const outBuf = await workbook.xlsx.writeBuffer();
+    const [y,m] = getSelectedMonth().split('-');
+    downloadWorkbookBuffer(outBuf, `IT_Breakage_Detail_${m}-${y}.xlsx`);
+  }catch(err){
+    console.error(err);
+    alert('สร้างไฟล์ไม่สำเร็จ: ' + err.message);
+  }finally{
+    btn.disabled = false; btn.textContent = oldText;
+  }
 }
 
 /* ========= QR Code สำหรับสแกนเข้าหน้านี้ ========= */
