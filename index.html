@@ -76,8 +76,21 @@
     <h2>➕ เพิ่มรายการของเสีย</h2>
 
     <label>รายการ / ชื่ออุปกรณ์</label>
-    <input id="fDesc" list="descList" placeholder="เช่น โทรศัพท์ห้องน้ำ, รีโมท Smart TV">
-    <datalist id="descList"></datalist>
+    <select id="fDescSelect" onchange="window.toggleOtherDesc()">
+      <option value="โทรศัพท์ในห้องน้ำ">โทรศัพท์ในห้องน้ำ</option>
+      <option value="โทรศัพท์หัวเตียง">โทรศัพท์หัวเตียง</option>
+      <option value="TV LG 42 นิ้ว">TV LG 42 นิ้ว</option>
+      <option value="รีโมท TV LG 42 นิ้ว">รีโมท TV LG 42 นิ้ว</option>
+      <option value="Smart TV LG 43 นิ้ว">Smart TV LG 43 นิ้ว</option>
+      <option value="รีโมท Smart TV LG 43">รีโมท Smart TV LG 43</option>
+      <option value="จอ PC">จอ PC</option>
+      <option value="เมาส์">เมาส์</option>
+      <option value="คีย์บอร์ด">คีย์บอร์ด</option>
+      <option value="เครื่องสำรองไฟ UPS">เครื่องสำรองไฟ UPS</option>
+      <option value="แบตเตอรี่ UPS">แบตเตอรี่ UPS</option>
+      <option value="อื่นๆ">อื่นๆ</option>
+    </select>
+    <input id="fDescOther" placeholder="ระบุชื่ออุปกรณ์ (ถ้ามี)" style="display:none; margin-top:8px;">
 
     <div class="row2">
       <div>
@@ -90,16 +103,24 @@
       </div>
     </div>
 
+    <label>รูปภาพ (ถ้ามี)</label>
     <div class="row2">
       <div>
-        <label>รูปภาพ (ถ้ามี)</label>
-        <input id="fPhoto" type="file" accept="image/*" capture="environment">
+        <label class="muted" style="margin:0 0 4px;">📷 ถ่ายรูปใหม่</label>
+        <input id="fPhotoCamera" type="file" accept="image/*" capture="environment">
       </div>
       <div>
-        <label>Code (ถ้ามี)</label>
-        <input id="fCode" placeholder="ไม่บังคับ">
+        <label class="muted" style="margin:0 0 4px;">🖼️ เลือกจากคลังภาพ</label>
+        <input id="fPhotoGallery" type="file" accept="image/*">
       </div>
     </div>
+
+    <label>ผู้บันทึก</label>
+    <select id="fUser">
+      <option value="" disabled selected>-- เลือก --</option>
+      <option value="Toy">Toy</option>
+      <option value="James">James</option>
+    </select>
 
     <button class="btn-main" id="addBtn" onclick="addEntry()">บันทึกรายการนี้</button>
   </div>
@@ -118,7 +139,8 @@
 
     <p class="muted" style="margin-top:14px;">
       ออก 2 รายงานแยกกัน — <b>รายงานบัญชี</b>: รวมของชื่อเดียวกันเป็นแถวเดียว ไม่ระบุห้อง (ตามฟอร์มเดิม ราคา/จำนวนเงิน
-      เว้นว่างไว้ให้บัญชีกรอกเอง) · <b>รายงาน IT</b>: ละเอียดทุกรายการแยกตามห้อง/จุดที่เสีย พร้อมลิงก์รูปภาพ
+      เว้นว่างไว้ให้บัญชีกรอกเอง) · <b>รายงาน IT</b>: ละเอียดทุกรายการแยกตามห้อง/จุดที่เสีย พร้อมระบุว่ามีรูปแนบหรือไม่
+      (ดูรูปจริงได้ในหน้าเว็บนี้)
     </p>
 
     <label>ไฟล์ template เดือนนี้ (ถ้าบัญชีส่งไฟล์ใหม่มา เลือกอันนั้น — ไม่เลือกก็ได้ จะใช้ไฟล์ที่ติดมากับแอป)</label>
@@ -129,7 +151,7 @@
     <button class="btn-ghost" onclick="toggleQR()">🔗 แสดง QR Code สำหรับสแกนเข้าหน้านี้</button>
     <div id="qrBox">
       <div id="qrcode"></div>
-      <p class="muted">ปริ้นแปะไว้หน้าห้อง IT ให้ทุกคนสแกนมาแจ้งของเสียได้เลย</p>
+      <p class="muted">พิมพ์ออกมาแปะไว้หน้าห้อง IT ให้ทุกคนสแกนมาแจ้งของเสียได้เลย</p>
     </div>
   </div>
 
@@ -232,14 +254,25 @@ function getSelectedMonth(){
   return `${yearSelect.value}-${monthOnlySelect.value}`;
 }
 
+/* ========= เลือก "อื่นๆ" แล้วโชว์ช่องให้พิมพ์เพิ่ม ========= */
+function toggleOtherDesc(){
+  const sel = document.getElementById('fDescSelect').value;
+  document.getElementById('fDescOther').style.display = (sel === 'อื่นๆ') ? 'block' : 'none';
+}
+
 /* ========= เพิ่มรายการ ========= */
 async function addEntry(){
-  const description = document.getElementById('fDesc').value.trim();
-  if(!description){ alert('กรอกชื่อรายการก่อนครับ'); return; }
+  const descSelect = document.getElementById('fDescSelect').value;
+  const descOther = document.getElementById('fDescOther').value.trim();
+  const description = (descSelect === 'อื่นๆ') ? (descOther || 'อื่นๆ') : descSelect;
+
+  const enteredBy = document.getElementById('fUser').value;
+  if(!enteredBy){ alert('เลือกคนลงระบบก่อนครับ'); return; }
+
   const room = document.getElementById('fRoom').value.trim();
   const qty = parseFloat(document.getElementById('fQty').value) || 1;
-  const code = document.getElementById('fCode').value.trim();
-  const photoFile = document.getElementById('fPhoto').files[0] || null;
+  const photoFile = document.getElementById('fPhotoCamera').files[0]
+    || document.getElementById('fPhotoGallery').files[0] || null;
   const month = getSelectedMonth();
 
   const addBtn = document.getElementById('addBtn');
@@ -258,15 +291,18 @@ async function addEntry(){
     }
 
     await addDoc(collection(db, COLLECTION), {
-      description, room, qty, code, photo, month,
+      description, room, qty, enteredBy, photo, month,
       createdAt: serverTimestamp()
     });
 
-    document.getElementById('fDesc').value = '';
+    document.getElementById('fDescSelect').selectedIndex = 0;
+    document.getElementById('fDescOther').value = '';
+    document.getElementById('fDescOther').style.display = 'none';
     document.getElementById('fRoom').value = '';
     document.getElementById('fQty').value = 1;
-    document.getElementById('fCode').value = '';
-    document.getElementById('fPhoto').value = '';
+    document.getElementById('fUser').selectedIndex = 0;
+    document.getElementById('fPhotoCamera').value = '';
+    document.getElementById('fPhotoGallery').value = '';
     await loadEntries();
   }catch(err){
     console.error(err);
@@ -286,7 +322,6 @@ async function loadEntries(){
   currentEntries = [];
   snap.forEach(d => currentEntries.push({id:d.id, ...d.data()}));
   renderList();
-  renderDatalist();
 }
 
 function renderList(){
@@ -296,24 +331,19 @@ function renderList(){
     box.innerHTML = '<p class="empty">ยังไม่มีรายการ</p>';
     return;
   }
-  let html = '<table><tr><th>รายการ</th><th>ห้อง</th><th>จำนวน</th><th></th><th></th></tr>';
+  let html = '<table><tr><th>รายการ</th><th>ห้อง</th><th>จำนวน</th><th>ผู้บันทึก</th><th></th><th></th></tr>';
   currentEntries.forEach(e => {
     html += `<tr>
       <td>${e.description}</td>
       <td>${e.room||'-'}</td>
       <td>${e.qty}</td>
+      <td>${e.enteredBy||'-'}</td>
       <td>${e.photo ? `<img src="${e.photo}" class="thumb" onclick="window.viewPhoto('${e.id}')">` : ''}</td>
       <td><button class="btn-danger" onclick="window.deleteEntry('${e.id}')">ลบ</button></td>
     </tr>`;
   });
   html += '</table>';
   box.innerHTML = html;
-}
-
-function renderDatalist(){
-  const dl = document.getElementById('descList');
-  const names = [...new Set(currentEntries.map(e=>e.description))];
-  dl.innerHTML = names.map(n=>`<option value="${n}">`).join('');
 }
 
 async function deleteEntry(id){
@@ -346,9 +376,9 @@ async function exportExcel(){
   const groups = {};
   const order = [];
   currentEntries.forEach(e => {
-    const key = (e.code||'') + '|' + e.description.trim().toLowerCase();
+    const key = e.description.trim().toLowerCase();
     if(!groups[key]){
-      groups[key] = { code: e.code||'', description: e.description.trim(), qty: 0 };
+      groups[key] = { description: e.description.trim(), qty: 0 };
       order.push(key);
     }
     groups[key].qty += Number(e.qty) || 1;
@@ -380,8 +410,7 @@ async function exportExcel(){
   const startRow = 10;
   rows.slice(0,22).forEach((g,i) => {
     const r = startRow + i;
-    // เอาแค่ชื่อของกับจำนวนรวม — ราคา/จำนวนเงิน เว้นว่างไว้ให้บัญชีกรอกเอง
-    setCell(ws, 'C'+r, g.code, 's');
+    // เอาแค่ชื่อของกับจำนวนรวม — Code/ราคา/จำนวนเงิน เว้นว่างไว้ให้บัญชีกรอกเอง
     setCell(ws, 'D'+r, g.description, 's');
     setCell(ws, 'E'+r, g.qty, 'n');
   });
@@ -389,17 +418,17 @@ async function exportExcel(){
   XLSX.writeFile(wb, outName);
 }
 
-/* ========= Export รายงาน IT: รายละเอียดครบทุกรายการ แยกตามห้อง/จุดที่เสีย + ลิงก์รูป ========= */
+/* ========= Export รายงาน IT: รายละเอียดครบทุกรายการ แยกตามห้อง/จุดที่เสีย + สถานะรูปแนบ ========= */
 function exportITDetailReport(){
   if(currentEntries.length === 0){ alert('ยังไม่มีรายการสำหรับเดือนนี้'); return; }
 
   // หมายเหตุ: รูปเก็บเป็น Base64 ใน Firestore ไม่ใช่ลิงก์ และ SheetJS (ฟรี) ฝัง
   // รูปจริงลงในไฟล์ Excel ไม่ได้ — คอลัมน์นี้บอกแค่ว่ามีรูปแนบไว้ไหม ดูรูปจริงได้ในหน้าเว็บ
-  const data = [["ลำดับ","วันที่แจ้ง","ห้อง/จุดที่เสีย","รายการ","จำนวน","Code","มีรูปแนบ"]];
+  const data = [["ลำดับ","วันที่แจ้ง","ห้อง/จุดที่เสีย","รายการ","จำนวน","ผู้บันทึก","มีรูปแนบ"]];
   currentEntries.forEach((e,i) => {
     const d = e.createdAt && e.createdAt.toDate ? e.createdAt.toDate() : null;
     const dateStr = d ? `${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')}/${d.getFullYear()}` : '';
-    data.push([i+1, dateStr, e.room||'-', e.description, e.qty, e.code||'', e.photo ? 'มีรูป (ดูในเว็บ)' : '']);
+    data.push([i+1, dateStr, e.room||'-', e.description, e.qty, e.enteredBy||'', e.photo ? 'มีรูป (ดูในเว็บ)' : '']);
   });
 
   const ws = XLSX.utils.aoa_to_sheet(data);
@@ -429,6 +458,7 @@ function toggleQR(){
 /* ========= เปิดฟังก์ชันให้ปุ่ม onclick="..." ในหน้า HTML เรียกได้
    (จำเป็นเพราะ <script type="module"> มี scope ของตัวเอง ไม่ใช่ global) ========= */
 window.addEntry = addEntry;
+window.toggleOtherDesc = toggleOtherDesc;
 window.deleteEntry = deleteEntry;
 window.viewPhoto = viewPhoto;
 window.loadEntries = loadEntries;
