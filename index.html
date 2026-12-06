@@ -1,9 +1,14 @@
 <!--
-  BREAKAGE LOGGER — เวอร์ชันไฟล์: V7 (อัปเดตล่าสุด)
+  BREAKAGE LOGGER — เวอร์ชันไฟล์: V8 (อัปเดตล่าสุด)
   สิ่งที่แก้ไข/เพิ่มในเวอร์ชันนี้:
-  - ตาราง "📋 รายการ" บนหน้าเว็บ เพิ่มคอลัมน์ "วันที่" (วัน/เดือน ที่บันทึกรายการนั้น) ไว้ให้เห็นเลย
-    ไม่ต้อง export ไฟล์ Excel ออกไปดูก่อน
+  - แยกช่อง "อื่นๆ" ออกจากช่อง "รายละเอียดเพิ่มเติม": ตอนนี้เลือก "อื่นๆ" แล้วจะมีช่องใหม่โผล่ขึ้นมา
+    ใต้ดรอปดาวน์ทันที ชื่อช่อง "รายการ / ชื่ออุปกรณ์" ให้พิมพ์ชื่ออุปกรณ์ (บังคับกรอก)
+  - ช่อง "รายละเอียดเพิ่มเติม" กลับไปเป็นช่องโน้ตเสริมเฉยๆ (ไม่บังคับ ใช้กับรายการไหนก็ได้) ตัด
+    ข้อความวงเล็บยาวๆ ออกจาก label แล้ว
 
+  ประวัติเวอร์ชันก่อนหน้า:
+  V7 — ตาราง "📋 รายการ" บนหน้าเว็บ เพิ่มคอลัมน์ "วันที่" (วัน/เดือน ที่บันทึกรายการนั้น) ไว้ให้เห็นเลย
+       ไม่ต้อง export ไฟล์ Excel ออกไปดูก่อน
   V6 — ช่อง "รายละเอียดเพิ่มเติม" (เดิมโชว์แค่ตอนเลือก "อื่นๆ") ตอนนี้โชว์ตลอดไม่ว่าจะเลือกรายการไหน
        ใช้พิมพ์รายละเอียดเสริมต่อท้ายชื่อของที่เลือกได้ (ไม่บังคับ) ยกเว้นเลือก "อื่นๆ" ที่ต้องกรอกช่องนี้
        (ใช้เป็นชื่ออุปกรณ์แทน เพราะ "อื่นๆ" เองไม่มีชื่อในตัว)
@@ -97,7 +102,7 @@
     <h2>➕ เพิ่มรายการของเสีย</h2>
 
     <label>รายการ / ชื่ออุปกรณ์</label>
-    <select id="fDescSelect">
+    <select id="fDescSelect" onchange="window.toggleOtherNameField()">
       <option value="โทรศัพท์ในห้องน้ำ">โทรศัพท์ในห้องน้ำ</option>
       <option value="โทรศัพท์หัวเตียง">โทรศัพท์หัวเตียง</option>
       <option value="TV LG 42 นิ้ว">TV LG 42 นิ้ว</option>
@@ -111,8 +116,14 @@
       <option value="แบตเตอรี่ UPS">แบตเตอรี่ UPS</option>
       <option value="อื่นๆ">อื่นๆ</option>
     </select>
-    <label>รายละเอียดเพิ่มเติม (ถ้ามี — แต่ถ้าเลือก "อื่นๆ" ด้านบน ต้องกรอกช่องนี้)</label>
-    <input id="fDescOther" placeholder="เช่น สายขาด, จอแตก หรือระบุชื่ออุปกรณ์กรณีเลือก อื่นๆ">
+
+    <div id="fDescOtherNameWrap" style="display:none; margin-top:8px;">
+      <label>รายการ / ชื่ออุปกรณ์</label>
+      <input id="fDescOtherName" placeholder="พิมพ์ชื่ออุปกรณ์">
+    </div>
+
+    <label>รายละเอียดเพิ่มเติม</label>
+    <input id="fDescOther" placeholder="เช่น สายขาด, จอแตก (ไม่บังคับ)">
 
     <div class="row2">
       <div>
@@ -170,7 +181,7 @@
   </div>
 
   <p class="muted" style="text-align:center;">
-    index V7 — ตาราง "รายการ" บนหน้าเว็บ เพิ่มคอลัมน์ "วันที่" ให้เห็นเลยโดยไม่ต้อง export
+    index V8 — แยกช่อง "อื่นๆ" ออกมาเป็นช่อง "รายการ / ชื่ออุปกรณ์" ของตัวเอง, "รายละเอียดเพิ่มเติม" กลับไปเป็นช่องไม่บังคับ
   </p>
 
 </div>
@@ -273,17 +284,25 @@ function getSelectedMonth(){
 }
 
 /* ========= เลือก "อื่นๆ" แล้วโชว์ช่องให้พิมพ์เพิ่ม ========= */
+/* ========= เลือก "อื่นๆ" แล้วโชว์ช่องให้พิมพ์ชื่ออุปกรณ์เอง ========= */
+function toggleOtherNameField(){
+  const sel = document.getElementById('fDescSelect').value;
+  document.getElementById('fDescOtherNameWrap').style.display = (sel === 'อื่นๆ') ? 'block' : 'none';
+}
+
 /* ========= เพิ่มรายการ ========= */
 async function addEntry(){
   const descSelect = document.getElementById('fDescSelect').value;
+  const otherName = document.getElementById('fDescOtherName').value.trim();
   const descOther = document.getElementById('fDescOther').value.trim();
-  let description;
+  let baseDesc;
   if(descSelect === 'อื่นๆ'){
-    if(!descOther){ alert('เลือก "อื่นๆ" แล้วต้องระบุชื่ออุปกรณ์ในช่อง "รายละเอียดเพิ่มเติม" ด้วยครับ'); return; }
-    description = descOther;
+    if(!otherName){ alert('เลือก "อื่นๆ" แล้วต้องกรอกชื่ออุปกรณ์ในช่อง "รายการ / ชื่ออุปกรณ์" ที่ขึ้นมาด้านล่างด้วยครับ'); return; }
+    baseDesc = otherName;
   } else {
-    description = descOther ? `${descSelect} (${descOther})` : descSelect;
+    baseDesc = descSelect;
   }
+  const description = descOther ? `${baseDesc} (${descOther})` : baseDesc;
 
   const enteredBy = document.getElementById('fUser').value;
   if(!enteredBy){ alert('เลือกคนลงระบบก่อนครับ'); return; }
@@ -314,6 +333,8 @@ async function addEntry(){
     });
 
     document.getElementById('fDescSelect').selectedIndex = 0;
+    document.getElementById('fDescOtherName').value = '';
+    document.getElementById('fDescOtherNameWrap').style.display = 'none';
     document.getElementById('fDescOther').value = '';
     document.getElementById('fRoom').value = '';
     document.getElementById('fQty').value = 1;
@@ -651,6 +672,7 @@ function toggleQR(){
 /* ========= เปิดฟังก์ชันให้ปุ่ม onclick="..." ในหน้า HTML เรียกได้
    (จำเป็นเพราะ <script type="module"> มี scope ของตัวเอง ไม่ใช่ global) ========= */
 window.addEntry = addEntry;
+window.toggleOtherNameField = toggleOtherNameField;
 window.deleteEntry = deleteEntry;
 window.viewPhoto = viewPhoto;
 window.loadEntries = loadEntries;
