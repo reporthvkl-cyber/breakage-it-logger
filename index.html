@@ -1,12 +1,19 @@
 <!--
-  BREAKAGE LOGGER — เวอร์ชันไฟล์: V8 (อัปเดตล่าสุด)
+  BREAKAGE LOGGER — เวอร์ชันไฟล์: V9 (อัปเดตล่าสุด)
   สิ่งที่แก้ไข/เพิ่มในเวอร์ชันนี้:
-  - แยกช่อง "อื่นๆ" ออกจากช่อง "รายละเอียดเพิ่มเติม": ตอนนี้เลือก "อื่นๆ" แล้วจะมีช่องใหม่โผล่ขึ้นมา
-    ใต้ดรอปดาวน์ทันที ชื่อช่อง "รายการ / ชื่ออุปกรณ์" ให้พิมพ์ชื่ออุปกรณ์ (บังคับกรอก)
-  - ช่อง "รายละเอียดเพิ่มเติม" กลับไปเป็นช่องโน้ตเสริมเฉยๆ (ไม่บังคับ ใช้กับรายการไหนก็ได้) ตัด
-    ข้อความวงเล็บยาวๆ ออกจาก label แล้ว
+  - "รายละเอียดเพิ่มเติม" กับ "รายการ/ชื่ออุปกรณ์" ตอนนี้เก็บเป็นคนละฟิลด์ใน Firestore แล้ว (เดิมเอามา
+    ต่อกันเป็นข้อความเดียว) ทำให้:
+    · รายงานบัญชี (exportExcel) ตอนนี้ขึ้นแค่ชื่ออุปกรณ์ล้วนๆ + จำนวนรวม ไม่มีรายละเอียดเพิ่มเติมปนมา
+    · รายงาน IT (exportITDetailReport) มีครบทุกคอลัมน์ตามที่ขอ: ลำดับ, วันที่, เวลา (คอลัมน์ใหม่),
+      ห้อง/จุดที่เสีย, รายการ/ชื่ออุปกรณ์, รายละเอียดเพิ่มเติม (คอลัมน์แยกใหม่), จำนวน, ผู้บันทึก, รูปภาพ
+  - แก้บั๊ก: ไฟล์ template.xlsx มีรูปสกรีนช็อตเล็กๆ ติดมาโดยไม่ตั้งใจที่มุมบนของชีท (เพิ่งเห็นได้ชัด
+    หลังเปลี่ยนมาใช้ ExcelJS ที่อ่าน/เขียนรูปได้ครบกว่า SheetJS เดิม) ตอนนี้ลบรูปนี้ทิ้งทุกครั้งที่
+    export รายงานบัญชีแล้ว
 
   ประวัติเวอร์ชันก่อนหน้า:
+  V8 — แยกช่อง "อื่นๆ" ออกจากช่อง "รายละเอียดเพิ่มเติม": ตอนนี้เลือก "อื่นๆ" แล้วจะมีช่องใหม่โผล่ขึ้นมา
+       ใต้ดรอปดาวน์ทันที ชื่อช่อง "รายการ / ชื่ออุปกรณ์" ให้พิมพ์ชื่ออุปกรณ์ (บังคับกรอก) ส่วนช่อง
+       "รายละเอียดเพิ่มเติม" กลับไปเป็นช่องโน้ตเสริมเฉยๆ (ไม่บังคับ)
   V7 — ตาราง "📋 รายการ" บนหน้าเว็บ เพิ่มคอลัมน์ "วันที่" (วัน/เดือน ที่บันทึกรายการนั้น) ไว้ให้เห็นเลย
        ไม่ต้อง export ไฟล์ Excel ออกไปดูก่อน
   V6 — ช่อง "รายละเอียดเพิ่มเติม" (เดิมโชว์แค่ตอนเลือก "อื่นๆ") ตอนนี้โชว์ตลอดไม่ว่าจะเลือกรายการไหน
@@ -181,7 +188,7 @@
   </div>
 
   <p class="muted" style="text-align:center;">
-    index V8 — แยกช่อง "อื่นๆ" ออกมาเป็นช่อง "รายการ / ชื่ออุปกรณ์" ของตัวเอง, "รายละเอียดเพิ่มเติม" กลับไปเป็นช่องไม่บังคับ
+    index V9 — รายงานบัญชีไม่มีรายละเอียดเพิ่มเติมปนแล้ว, รายงาน IT มีครบทุกฟิลด์+เวลา, ลบรูปติดค้างใน template ออก
   </p>
 
 </div>
@@ -295,14 +302,14 @@ async function addEntry(){
   const descSelect = document.getElementById('fDescSelect').value;
   const otherName = document.getElementById('fDescOtherName').value.trim();
   const descOther = document.getElementById('fDescOther').value.trim();
-  let baseDesc;
+  let description;
   if(descSelect === 'อื่นๆ'){
     if(!otherName){ alert('เลือก "อื่นๆ" แล้วต้องกรอกชื่ออุปกรณ์ในช่อง "รายการ / ชื่ออุปกรณ์" ที่ขึ้นมาด้านล่างด้วยครับ'); return; }
-    baseDesc = otherName;
+    description = otherName;
   } else {
-    baseDesc = descSelect;
+    description = descSelect;
   }
-  const description = descOther ? `${baseDesc} (${descOther})` : baseDesc;
+  const detail = descOther; // รายละเอียดเพิ่มเติม — เก็บแยกต่างหาก ไม่รวมเข้ากับชื่อรายการ
 
   const enteredBy = document.getElementById('fUser').value;
   if(!enteredBy){ alert('เลือกคนลงระบบก่อนครับ'); return; }
@@ -328,7 +335,7 @@ async function addEntry(){
     }
 
     await addDoc(collection(db, COLLECTION), {
-      description, room, qty, enteredBy, photo, month,
+      description, detail, room, qty, enteredBy, photo, month,
       createdAt: serverTimestamp()
     });
 
@@ -374,7 +381,7 @@ function renderList(){
     const dateStr = d ? `${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')}` : '-';
     html += `<tr>
       <td>${dateStr}</td>
-      <td>${e.description}</td>
+      <td>${e.description}${e.detail ? `<br><span class="muted">${e.detail}</span>` : ''}</td>
       <td>${e.room||'-'}</td>
       <td>${e.qty}</td>
       <td>${e.enteredBy||'-'}</td>
@@ -459,6 +466,10 @@ async function exportExcel(){
     const ws = workbook.getWorksheet('Breakage IT');
     if(!ws){ alert('ไม่พบชีท "Breakage IT" ใน template.xlsx'); return; }
 
+    // ไฟล์ template เดิมมีรูปสกรีนช็อตเล็กๆ ติดอยู่ที่มุมบนของชีทโดยไม่ตั้งใจ (เห็นในตัวอย่าง
+    // ที่ส่งมา) ตัดทิ้งทุกครั้งที่ export เพื่อไม่ให้ติดไปในไฟล์ที่ส่งบัญชี
+    ws._media = [];
+
     const startRow = 10;
     rows.slice(0,22).forEach((g,i) => {
       const r = startRow + i;
@@ -523,54 +534,57 @@ async function exportITDetailReport(){
 
     /* ---------- ชีท "รายละเอียด" ---------- */
     const detail = workbook.addWorksheet('รายละเอียด', { views: [{ state:'frozen', ySplit:2 }] });
-    detail.mergeCells('A1:G1');
+    detail.mergeCells('A1:I1');
     detail.getCell('A1').value = `รายงาน IT — ของเสีย/ของชำรุด (${monthLabel})`;
     detail.getCell('A1').font = { bold:true, size:14, color:{argb:'FF1D4ED8'} };
     detail.getRow(1).height = 26;
 
-    const headers = ['ลำดับ','วันที่แจ้ง','ห้อง/จุดที่เสีย','รายการ','จำนวน','ผู้บันทึก','รูปภาพ'];
+    const headers = ['ลำดับ','วันที่','เวลา','ห้อง/จุดที่เสีย','รายการ/ชื่ออุปกรณ์','รายละเอียดเพิ่มเติม','จำนวน','ผู้บันทึก','รูปภาพ'];
     headers.forEach((h,i) => detail.getCell(2, i+1).value = h);
     styleHeaderRow(detail.getRow(2));
     detail.columns = [
-      { key:'no', width:7 }, { key:'date', width:13 }, { key:'room', width:16 },
-      { key:'desc', width:32 }, { key:'qty', width:9 }, { key:'by', width:12 }, { key:'photo', width:12 }
+      { key:'no', width:7 }, { key:'date', width:12 }, { key:'time', width:9 }, { key:'room', width:16 },
+      { key:'desc', width:26 }, { key:'detail', width:26 }, { key:'qty', width:9 },
+      { key:'by', width:12 }, { key:'photo', width:12 }
     ];
 
     // หมายเหตุ: Excel ไม่รองรับลิงก์ที่ชี้ไปยังรูปแบบ Base64 (ยาวเกินขีดจำกัดของ hyperlink)
     // เลยฝัง "รูปจริง" ลงในเซลล์ไปเลยแทน — เปิดไฟล์ดูได้ทันที ไม่ต้องกดลิงก์
+    const PHOTO_COL = 9;
     let totalQty = 0;
     currentEntries.forEach((e,i) => {
       const rowNum = 3 + i;
       const d = e.createdAt && e.createdAt.toDate ? e.createdAt.toDate() : null;
       const dateStr = d ? `${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')}/${d.getFullYear()}` : '';
+      const timeStr = d ? `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}` : '';
       const qty = Number(e.qty) || 1;
       totalQty += qty;
       const row = detail.getRow(rowNum);
-      row.values = [i+1, dateStr, e.room||'-', e.description, qty, e.enteredBy||'-', ''];
+      row.values = [i+1, dateStr, timeStr, e.room||'-', e.description, e.detail||'-', qty, e.enteredBy||'-', ''];
 
       if(e.photo){
         try{
           const base64Data = e.photo.split(',')[1];
           const imgId = workbook.addImage({ base64: base64Data, extension: 'jpeg' });
           detail.addImage(imgId, {
-            tl: { col: 6.05, row: (rowNum - 1) + 0.05 },
+            tl: { col: PHOTO_COL - 1 + 0.05, row: (rowNum - 1) + 0.05 },
             ext: { width: 50, height: 50 }
           });
           row.height = 40;
         }catch(err){
           console.error('แนบรูปแถวที่', rowNum, 'ไม่สำเร็จ', err);
-          detail.getCell(rowNum, 7).value = 'แนบรูปไม่สำเร็จ';
+          detail.getCell(rowNum, PHOTO_COL).value = 'แนบรูปไม่สำเร็จ';
         }
       } else {
-        detail.getCell(rowNum, 7).value = '-';
+        detail.getCell(rowNum, PHOTO_COL).value = '-';
       }
     });
-    styleDataRange(detail, 3, 2+currentEntries.length, 7);
+    styleDataRange(detail, 3, 2+currentEntries.length, 9);
 
     const totalRowNum = 3 + currentEntries.length;
-    detail.mergeCells(`A${totalRowNum}:D${totalRowNum}`);
+    detail.mergeCells(`A${totalRowNum}:F${totalRowNum}`);
     detail.getCell(`A${totalRowNum}`).value = 'รวมทั้งหมด';
-    detail.getCell(`E${totalRowNum}`).value = totalQty;
+    detail.getCell(`G${totalRowNum}`).value = totalQty;
     detail.getRow(totalRowNum).font = { bold:true };
     detail.getRow(totalRowNum).eachCell(c => { c.border = { top:{style:'double'} }; });
 
