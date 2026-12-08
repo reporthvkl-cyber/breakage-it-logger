@@ -1,6 +1,25 @@
 <!--
-  BREAKAGE LOGGER — เวอร์ชันไฟล์: V9 (อัปเดตล่าสุด)
+  BREAKAGE LOGGER — เวอร์ชันไฟล์: V13 (อัปเดตล่าสุด)
   สิ่งที่แก้ไข/เพิ่มในเวอร์ชันนี้:
+  - เอาช่อง "ไฟล์ template เดือนนี้" กลับมา (ตามที่ V12 เพิ่งตัดออกไป) แต่ทำให้เล็กกะทัดรัดกว่าเดิม
+    มาก — label+ช่องเลือกไฟล์อยู่บรรทัดเดียวกัน ตัวอักษรเล็กลง ไม่กินพื้นที่เยอะเหมือนก่อน
+
+  ประวัติเวอร์ชันก่อนหน้า:
+  V12 — ตัดช่อง "ไฟล์ template เดือนนี้" ออก ใช้ template.xlsx ที่ติดมากับแอปเสมอ
+  V11 —
+  - ใส่โลโก้จริงของโรงแรม (logo.png — เวอร์ชันที่ทำให้คมชัดขึ้นด้วย AI upscale) ลงในหัวเว็บแล้ว
+    เปลี่ยนพื้นหลังหัวเว็บจากสีเข้มเป็นสีครีมอ่อน เพื่อให้โลโก้ (ตัวอักษรสีดำ) อ่านออกชัดเจน
+    ต้องอัปโหลดไฟล์ logo.png ขึ้น repo คู่กับ index.html/template.xlsx ด้วย ไม่งั้นโลโก้จะไม่ขึ้น
+
+  ประวัติเวอร์ชันก่อนหน้า:
+  V10 —
+  - ออกแบบหน้าตาใหม่ทั้งหมด แนวคิด "ใบเซอร์วิส/ป้ายแจ้งซ่อมของช่างโรงแรม" แทนธีม SaaS สีฟ้า-ขาว
+    เดิม — ใช้โทนกระดาษ/อำพัน (amber) แทนฟ้า, ฟอนต์ Chakra Petch (หัวข้อ) + IBM Plex Sans Thai
+    (เนื้อหา), การ์ดแบบมีป้ายเลขฟอร์มมุมบน (ENTRY / LEDGER) ชวนนึกถึงฟอร์ม "No.____" ของ Excel
+    ต้นฉบับ ไม่แตะโครงสร้าง/ฟังก์ชันใดๆ เลย (id ทุกตัวเหมือนเดิม ปุ่ม/ฟอร์มทำงานเหมือนเดิมทุกอย่าง)
+
+  ประวัติเวอร์ชันก่อนหน้า:
+  V9 —
   - "รายละเอียดเพิ่มเติม" กับ "รายการ/ชื่ออุปกรณ์" ตอนนี้เก็บเป็นคนละฟิลด์ใน Firestore แล้ว (เดิมเอามา
     ต่อกันเป็นข้อความเดียว) ทำให้:
     · รายงานบัญชี (exportExcel) ตอนนี้ขึ้นแค่ชื่ออุปกรณ์ล้วนๆ + จำนวนรวม ไม่มีรายละเอียดเพิ่มเติมปนมา
@@ -44,68 +63,118 @@
 <!-- QRCode generator -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 
+<!-- ฟอนต์: Chakra Petch (หัวข้อ/ป้าย — แนวช่างเทคนิค) + IBM Plex Sans Thai (เนื้อหา อ่านง่าย) -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=IBM+Plex+Sans+Thai:wght@400;500;600&display=swap" rel="stylesheet">
+
 <style>
   :root{
-    --bg:#f4f6f8; --card:#ffffff; --text:#1f2937; --muted:#6b7280;
-    --accent:#2563eb; --accent-d:#1d4ed8; --danger:#dc2626; --border:#e5e7eb;
+    --ink:#241f1a; --ink-soft:#5c5248; --paper:#f1e9db; --card:#fffdf8;
+    --rule:#ddd0b8; --hazard:#e2a53f; --hazard-ink:#2a2117;
+    --rust:#a8472e; --rust-soft:#f4e1da;
   }
   *{box-sizing:border-box;}
+  html{background:var(--paper);}
   body{
-    margin:0; font-family:'Segoe UI', 'Noto Sans Thai', sans-serif;
-    background:var(--bg); color:var(--text); padding-bottom:40px;
+    margin:0; font-family:'IBM Plex Sans Thai','Noto Sans Thai',sans-serif;
+    color:var(--ink); padding-bottom:48px;
+    background:
+      repeating-linear-gradient(transparent, transparent 27px, rgba(36,31,26,.035) 28px),
+      var(--paper);
   }
   header{
-    background:var(--accent); color:#fff; padding:18px 16px;
-    position:sticky; top:0; z-index:5;
+    background:var(--card); color:var(--ink); padding:16px 18px;
+    border-top:3px solid var(--ink); border-bottom:6px solid var(--hazard);
+    display:flex; align-items:center; gap:14px;
   }
-  header h1{margin:0; font-size:1.15rem;}
-  header p{margin:4px 0 0; font-size:0.8rem; opacity:.9;}
-  .wrap{max-width:720px; margin:0 auto; padding:16px;}
+  header img.brand{ height:52px; width:auto; flex:none; }
+  header .head-text{min-width:0;}
+  header .kicker{
+    font-family:'Chakra Petch',sans-serif; margin:0 0 4px; font-size:.66rem;
+    letter-spacing:.14em; text-transform:uppercase; color:var(--rust);
+  }
+  header h1{margin:0; font-family:'Chakra Petch',sans-serif; font-weight:600; font-size:1.2rem; color:var(--ink);}
+  header p{margin:5px 0 0; font-size:.8rem; color:var(--ink-soft);}
+
+  .wrap{max-width:720px; margin:0 auto; padding:22px 16px;}
+
   .card{
-    background:var(--card); border:1px solid var(--border); border-radius:12px;
-    padding:16px; margin-bottom:16px; box-shadow:0 1px 2px rgba(0,0,0,.04);
+    position:relative; background:var(--card);
+    border:1px solid var(--rule); border-left:4px solid var(--hazard);
+    padding:22px 18px 18px; margin-bottom:22px;
+    box-shadow:3px 3px 0 rgba(36,31,26,.06);
   }
-  .card h2{margin:0 0 12px; font-size:1rem;}
-  label{display:block; font-size:.8rem; color:var(--muted); margin:10px 0 4px;}
+  .card::before{
+    content:attr(data-tag);
+    position:absolute; top:-11px; right:16px;
+    background:var(--hazard); color:var(--hazard-ink);
+    font-family:'Chakra Petch',sans-serif; font-size:.68rem; font-weight:700;
+    letter-spacing:.07em; padding:3px 10px;
+  }
+  .card h2{
+    margin:0 0 14px; font-family:'Chakra Petch',sans-serif; font-weight:600; font-size:1rem;
+    display:flex; justify-content:space-between; align-items:center;
+  }
+
+  label{display:block; font-size:.78rem; color:var(--ink-soft); margin:12px 0 5px;}
   input, select{
-    width:100%; padding:10px; border:1px solid var(--border); border-radius:8px;
-    font-size:1rem; background:#fff;
+    width:100%; padding:10px 11px; border:1px solid var(--rule); background:#fff;
+    font-family:'IBM Plex Sans Thai',sans-serif; font-size:.95rem; color:var(--ink);
   }
+  input:focus, select:focus{ outline:2px solid var(--hazard); outline-offset:-1px; }
+
   .row2{display:grid; grid-template-columns:1fr 1fr; gap:10px;}
+
   button{
-    cursor:pointer; border:none; border-radius:8px; font-size:.95rem; padding:11px 14px;
+    cursor:pointer; border:1px solid transparent; font-family:'Chakra Petch',sans-serif;
+    font-weight:600; font-size:.92rem; letter-spacing:.02em; padding:12px 14px;
   }
-  button:disabled{opacity:.6; cursor:not-allowed;}
-  .btn-main{background:var(--accent); color:#fff; width:100%; margin-top:14px; font-weight:600;}
-  .btn-main:active{background:var(--accent-d);}
-  .btn-ghost{background:#eef2ff; color:var(--accent-d); width:100%; margin-top:8px;}
-  .btn-danger{background:#fee2e2; color:var(--danger); padding:6px 10px; font-size:.8rem;}
-  table{width:100%; border-collapse:collapse; font-size:.85rem;}
-  th,td{padding:7px 6px; border-bottom:1px solid var(--border); text-align:left;}
-  th{color:var(--muted); font-weight:600; font-size:.75rem;}
-  .muted{color:var(--muted); font-size:.8rem;}
-  .pill{display:inline-block; background:#eef2ff; color:var(--accent-d); border-radius:999px; padding:2px 8px; font-size:.7rem;}
-  #qrBox{display:none; text-align:center; margin-top:10px;}
+  button:disabled{opacity:.55; cursor:not-allowed;}
+  .btn-main{background:var(--hazard); color:var(--hazard-ink); width:100%; margin-top:16px;}
+  .btn-main:active{background:#c88f33;}
+  .btn-ghost{background:transparent; color:var(--ink); border:1px solid var(--ink); width:100%; margin-top:9px;}
+  .btn-danger{background:var(--rust-soft); color:var(--rust); border:1px solid var(--rust); padding:6px 10px; font-size:.76rem;}
+
+  table{width:100%; border-collapse:collapse; font-size:.84rem;}
+  th,td{padding:8px 6px; border-bottom:1px solid var(--rule); text-align:left;}
+  th{
+    font-family:'Chakra Petch',sans-serif; color:var(--ink); font-weight:600;
+    font-size:.72rem; letter-spacing:.03em; border-bottom:2px solid var(--ink);
+  }
+  td{font-variant-numeric:tabular-nums;}
+
+  .muted{color:var(--ink-soft); font-size:.8rem;}
+  .pill{
+    display:inline-block; background:var(--ink); color:var(--hazard);
+    font-family:'Chakra Petch',sans-serif; font-size:.68rem; letter-spacing:.04em;
+    padding:3px 9px;
+  }
+  #qrBox{display:none; text-align:center; margin-top:12px;}
   #qrBox img, #qrcode{display:inline-block;}
   .top-actions{display:flex; gap:8px;}
   .top-actions select{flex:1;}
-  .empty{text-align:center; color:var(--muted); padding:20px 0; font-size:.85rem;}
-  code{background:#f1f5f9; padding:1px 5px; border-radius:4px; font-size:.78rem;}
-  a.photo-link{color:var(--accent-d); font-size:.78rem;}
-  .thumb{width:40px; height:40px; object-fit:cover; border-radius:6px; cursor:pointer; border:1px solid var(--border);}
+  .empty{text-align:center; color:var(--ink-soft); padding:22px 0; font-size:.85rem;}
+  code{background:#eae0c9; padding:1px 5px; font-size:.78rem;}
+  a.photo-link{color:var(--ink); font-size:.78rem;}
+  .thumb{width:40px; height:40px; object-fit:cover; cursor:pointer; border:1px solid var(--rule);}
 </style>
 </head>
 <body>
 
 <header>
-  <h1>แจ้งของเสีย/ของชำรุด — IT Department</h1>
-  <p>บันทึกทันทีที่เจอ แล้วค่อย Export เป็น Excel ตอนสิ้นเดือน</p>
+  <img class="brand" src="logo.png" alt="The Haven Khao Lak">
+  <div class="head-text">
+    <p class="kicker">IT Engineering Log</p>
+    <h1>แจ้งของเสีย / ของชำรุด</h1>
+    <p>บันทึกทันทีที่เจอ แล้วค่อย Export เป็น Excel ตอนสิ้นเดือน</p>
+  </div>
 </header>
 
 <div class="wrap">
 
   <!-- ฟอร์มเพิ่มรายการ -->
-  <div class="card">
+  <div class="card" data-tag="ENTRY">
     <h2>➕ เพิ่มรายการของเสีย</h2>
 
     <label>รายการ / ชื่ออุปกรณ์</label>
@@ -158,7 +227,7 @@
   </div>
 
   <!-- รายการของเดือน/ปีที่เลือก -->
-  <div class="card">
+  <div class="card" data-tag="LEDGER">
     <div class="top-actions" style="margin-bottom:10px;">
       <select id="yearSelect" onchange="loadEntries()"></select>
       <select id="monthOnlySelect" onchange="loadEntries()"></select>
@@ -175,10 +244,12 @@
       ฝังอยู่ในไฟล์ (ไม่ต้องเปิดเว็บก็เห็นรูปได้)
     </p>
 
-    <label>ไฟล์ template เดือนนี้ (ถ้าบัญชีส่งไฟล์ใหม่มา เลือกอันนั้น — ไม่เลือกก็ได้ จะใช้ไฟล์ที่ติดมากับแอป)</label>
-    <input type="file" id="templateFile" accept=".xlsx">
+    <div style="display:flex; align-items:center; gap:6px; margin-top:12px;">
+      <label style="margin:0; font-size:.72rem; white-space:nowrap; color:var(--ink-soft);">Template เดือนนี้ (ถ้ามี):</label>
+      <input type="file" id="templateFile" accept=".xlsx" style="padding:4px 6px; font-size:.75rem;">
+    </div>
 
-    <button class="btn-main" id="exportAccBtn" onclick="exportExcel()" style="margin-top:14px;">📥 Export รายงานบัญชี</button>
+    <button class="btn-main" id="exportAccBtn" onclick="exportExcel()" style="margin-top:10px;">📥 Export รายงานบัญชี</button>
     <button class="btn-ghost" id="exportItBtn" onclick="exportITDetailReport()">🗂️ Export รายงาน IT</button>
     <button class="btn-ghost" onclick="toggleQR()">🔗 แสดง QR Code สำหรับสแกนเข้าหน้านี้</button>
     <div id="qrBox">
@@ -188,7 +259,7 @@
   </div>
 
   <p class="muted" style="text-align:center;">
-    index V9 — รายงานบัญชีไม่มีรายละเอียดเพิ่มเติมปนแล้ว, รายงาน IT มีครบทุกฟิลด์+เวลา, ลบรูปติดค้างใน template ออก
+    index V13 — เอาช่องเลือกไฟล์ template เดือนนี้กลับมา แต่ทำให้เล็กกะทัดรัดขึ้น
   </p>
 
 </div>
@@ -446,7 +517,7 @@ async function exportExcel(){
       alert(`มี ${rows.length} รายการหลังรวมของซ้ำแล้ว แต่ฟอร์มนี้รองรับสูงสุด 22 แถว กรุณาแจ้งผู้ดูแลระบบให้ขยายฟอร์ม (ตอนนี้จะ export แค่ 22 แถวแรก)`);
     }
 
-    // --- หาไฟล์ template ที่จะใช้ ---
+    // --- ใช้ไฟล์ที่เลือกไว้ (ถ้ามี) ไม่งั้น fallback ไปใช้ template.xlsx ที่ติดมากับแอป ---
     const fileInput = document.getElementById('templateFile');
     let buf, outName;
     if(fileInput.files && fileInput.files.length > 0){
@@ -455,7 +526,7 @@ async function exportExcel(){
       outName = f.name;
     } else {
       const resp = await fetch('./template.xlsx');
-      if(!resp.ok){ alert('หา template.xlsx ไม่เจอ ตรวจว่าอัปโหลดไฟล์นี้ไว้ที่เดียวกับ index.html แล้วหรือยัง หรือเลือกไฟล์ template เดือนนี้ในช่องด้านบนแทน'); return; }
+      if(!resp.ok){ alert('หา template.xlsx ไม่เจอ ตรวจว่าอัปโหลดไฟล์นี้ไว้ที่เดียวกับ index.html แล้วหรือยัง'); return; }
       buf = await resp.arrayBuffer();
       const [y,m] = getSelectedMonth().split('-');
       outName = `Spoilage_Update_${m}-${y}.xlsx`;
